@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
 import { Plus, Search } from "lucide-react"
 import Link from "next/link"
+import DeleteEmployeeButton from "@/components/delete-employee-button"
 
 export default async function EmployeesPage({
   searchParams,
@@ -57,6 +58,7 @@ export default async function EmployeesPage({
   ])
 
   const totalPages = Math.ceil(total / pageSize)
+  const canDelete = hasPermission(role, "employees.archive")
 
   const statusColors: Record<string, string> = {
     ACTIVE: "bg-emerald-50 text-emerald-700",
@@ -133,12 +135,13 @@ export default async function EmployeesPage({
                 <th className="px-4 py-3 text-left font-medium text-slate-600">Posisi</th>
                 <th className="px-4 py-3 text-left font-medium text-slate-600">Status</th>
                 <th className="px-4 py-3 text-left font-medium text-slate-600">Bergabung</th>
+                {canDelete && <th className="px-4 py-3 text-left font-medium text-slate-600">Aksi</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {employees.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-slate-500">
+                  <td colSpan={canDelete ? 7 : 6} className="px-4 py-12 text-center text-slate-500">
                     Belum ada data karyawan.
                   </td>
                 </tr>
@@ -155,6 +158,13 @@ export default async function EmployeesPage({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-slate-500">{formatDate(emp.joinDate)}</td>
+                    {canDelete && (
+                      <td className="px-4 py-3">
+                        {emp.employmentStatus === "ACTIVE" && (
+                          <DeleteEmployeeButton employeeId={emp.id} employeeName={emp.fullName} />
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))
               )}

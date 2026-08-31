@@ -297,14 +297,12 @@ async function main() {
 
   // Create employees
   const employees = [
-    { employeeCode: "EMP001", fullName: "Ahmad Suharto", position: "Manager", role: "Manager", businessUnitIdx: 0 },
-    { employeeCode: "EMP002", fullName: "Siti Nurhaliza", position: "Staff", role: "Staff", businessUnitIdx: 1 },
-    { employeeCode: "EMP003", fullName: "Budi Santoso", position: "Operator", role: "Operator", businessUnitIdx: 2 },
-    { employeeCode: "EMP004", fullName: "Dewi Lestari", position: "Staff", role: "Staff", businessUnitIdx: 3 },
-    { employeeCode: "EMP005", fullName: "Eko Prasetyo", position: "Staff", role: "Staff", businessUnitIdx: 4 },
-    { employeeCode: "EMP006", fullName: "Fitri Handayani", position: "Cashier", role: "Cashier", businessUnitIdx: 0 },
-    { employeeCode: "EMP007", fullName: "Gunawan Wibowo", position: "Chef", role: "Chef", businessUnitIdx: 0 },
-    { employeeCode: "EMP008", fullName: "Hana Permata", position: "Staff", role: "Staff", businessUnitIdx: 1 },
+    { employeeCode: "EMP001", fullName: "M. FIKRAM JUANDA", position: "Kasir", role: "Kasir", businessUnitIdx: 0 },
+    { employeeCode: "EMP002", fullName: "SITI AISYAH", position: "Chef", role: "Chef", businessUnitIdx: 0 },
+    { employeeCode: "EMP003", fullName: "KHAIRUNNISA", position: "Chef", role: "Chef", businessUnitIdx: 0 },
+    { employeeCode: "EMP004", fullName: "ULYA AZIZAH", position: "Chef", role: "Chef", businessUnitIdx: 0 },
+    { employeeCode: "EMP005", fullName: "MAULANA FIKRI", position: "Waiters", role: "Waiters", businessUnitIdx: 0 },
+    { employeeCode: "EMP006", fullName: "MUHAMMAD JABAR", position: "Barista", role: "Barista", businessUnitIdx: 0 },
   ]
 
   const salaries = [8500000, 6000000, 5500000, 5500000, 5500000, 5000000, 7000000, 5000000]
@@ -427,7 +425,7 @@ async function main() {
 
   console.log("Attendance records created")
 
-  // Create employee loans — include one for the crew-linked employee (EMP005)
+  // Create employee loans
   const loan1 = await prisma.employeeLoan.create({
     data: {
       employeeId: createdEmployees[0].id,
@@ -437,20 +435,6 @@ async function main() {
       remainingBalance: 3500000,
       status: LoanStatus.ACTIVE,
       notes: "Pinjaman untuk kebutuhan mendadak",
-      createdById: owner.id,
-    },
-  })
-
-  // Loan for crew-linked employee (EMP005 = Eko Prasetyo)
-  const crewLoan = await prisma.employeeLoan.create({
-    data: {
-      employeeId: createdEmployees[4].id,
-      loanDate: new Date("2026-08-01"),
-      principalAmount: 2000000,
-      installmentAmount: 200000,
-      remainingBalance: 1800000,
-      status: LoanStatus.ACTIVE,
-      notes: "Pinjaman crew untuk kebutuhan pribadi",
       createdById: owner.id,
     },
   })
