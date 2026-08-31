@@ -26,11 +26,29 @@ async function main() {
   })
 
   const devRole = await prisma.role.upsert({
-    where: { name: "DEV" },
+    where: { name: "DEVELOPER" },
     update: {},
     create: {
-      name: "DEV",
+      name: "DEVELOPER",
       description: "Technical configuration, system monitoring, audit",
+    },
+  })
+
+  const reliabilityRole = await prisma.role.upsert({
+    where: { name: "RELIABILITY" },
+    update: {},
+    create: {
+      name: "RELIABILITY",
+      description: "Operations, assets, mobility, electricity monitoring",
+    },
+  })
+
+  const crewRole = await prisma.role.upsert({
+    where: { name: "CREW" },
+    update: {},
+    create: {
+      name: "CREW",
+      description: "Operational staff, attendance, daily reports",
     },
   })
 
@@ -93,8 +111,27 @@ async function main() {
 
   console.log(`${createdPermissions.length} permissions created`)
 
+  // Add report permissions
+  const reportPerms = [
+    { name: "report.submit", module: "reports", description: "Submit reports" },
+    { name: "report.view.own", module: "reports", description: "View own reports" },
+    { name: "report.view.all", module: "reports", description: "View all reports" },
+    { name: "report.review", module: "reports", description: "Review reports" },
+  ]
+
+  for (const perm of reportPerms) {
+    await prisma.permission.upsert({
+      where: { name: perm.name },
+      update: {},
+      create: perm,
+    })
+  }
+
   // Assign permissions to roles
-  const ownerPermNames = permissions.map((p) => p.name)
+  const ownerPermNames = [
+    ...permissions.map((p) => p.name),
+    ...reportPerms.map((p) => p.name),
+  ]
   const financePermNames = [
     "dashboard.view", "finance.income.view", "finance.income.create", "finance.income.edit",
     "finance.income.void", "finance.expense.view", "finance.expense.create", "finance.expense.edit",
@@ -102,7 +139,19 @@ async function main() {
     "employees.view", "attendance.view", "loans.view", "loans.create", "loans.payment.create",
     "reports.view", "reports.export", "business.view",
   ]
-  const devPermNames = ["dashboard.view", "audit.view", "settings.view", "settings.manage"]
+  const devPermNames = ["dashboard.view", "audit.view", "settings.view", "settings.manage", "business.view"]
+  const reliabilityPermNames = [
+    "dashboard.view", "attendance.view", "attendance.create", "attendance.edit",
+    "assets.view", "assets.create", "assets.edit",
+    "operations.view", "operations.create", "operations.edit",
+    "business.view", "reports.view",
+    "report.submit", "report.view.own",
+  ]
+  const crewPermNames = [
+    "dashboard.view", "attendance.view", "assets.view", "operations.view",
+    "business.view",
+    "report.submit", "report.view.own",
+  ]
 
   // Clear existing role permissions
   await prisma.rolePermission.deleteMany()
@@ -130,6 +179,24 @@ async function main() {
     if (perm) {
       await prisma.rolePermission.create({
         data: { roleId: devRole.id, permissionId: perm.id },
+      })
+    }
+  }
+
+  for (const permName of reliabilityPermNames) {
+    const perm = await prisma.permission.findUnique({ where: { name: permName } })
+    if (perm) {
+      await prisma.rolePermission.create({
+        data: { roleId: reliabilityRole.id, permissionId: perm.id },
+      })
+    }
+  }
+
+  for (const permName of crewPermNames) {
+    const perm = await prisma.permission.findUnique({ where: { name: permName } })
+    if (perm) {
+      await prisma.rolePermission.create({
+        data: { roleId: crewRole.id, permissionId: perm.id },
       })
     }
   }
@@ -176,6 +243,32 @@ async function main() {
     },
   })
 
+  // Create reliability user
+  const reliability = await prisma.user.upsert({
+    where: { email: "reliability@damai-kantin.com" },
+    update: {},
+    create: {
+      email: "reliability@damai-kantin.com",
+      name: "Reliability Damai",
+      password: passwordHash,
+      roleId: reliabilityRole.id,
+      status: UserRoleStatus.ACTIVE,
+    },
+  })
+
+  // Create crew user
+  const crew = await prisma.user.upsert({
+    where: { email: "crew@damai-kantin.com" },
+    update: {},
+    create: {
+      email: "crew@damai-kantin.com",
+      name: "Crew Damai",
+      password: passwordHash,
+      roleId: crewRole.id,
+      status: UserRoleStatus.ACTIVE,
+    },
+  })
+
   console.log("Demo users created")
 
   // Create business units
@@ -214,8 +307,14 @@ async function main() {
     { employeeCode: "EMP008", fullName: "Hana Permata", position: "Staff", role: "Staff", businessUnitIdx: 1 },
   ]
 
+  const salaries = [8500000, 6000000, 5500000, 5500000, 5500000, 5000000, 7000000, 5000000]
+  const bonuses = [1500000, 500000, 300000, 300000, 300000, 250000, 500000, 250000]
+
   const createdEmployees = []
-  for (const emp of employees) {
+  for (let idx = 0; idx < employees.length; idx++) {
+    const emp = employees[idx]
+    // Link crew user to EMP005 (Eko Prasetyo)
+    const linkUserId = emp.employeeCode === "EMP005" ? crew.id : null
     const e = await prisma.employee.upsert({
       where: { employeeCode: emp.employeeCode },
       update: {},
@@ -230,6 +329,9 @@ async function main() {
         position: emp.position,
         role: emp.role,
         employmentStatus: EmploymentStatus.ACTIVE,
+        salary: salaries[idx],
+        bonus: bonuses[idx],
+        linkedUserId: linkUserId || undefined,
       },
     })
     createdEmployees.push(e)
@@ -325,7 +427,7 @@ async function main() {
 
   console.log("Attendance records created")
 
-  // Create employee loans
+  // Create employee loans — include one for the crew-linked employee (EMP005)
   const loan1 = await prisma.employeeLoan.create({
     data: {
       employeeId: createdEmployees[0].id,
@@ -335,6 +437,20 @@ async function main() {
       remainingBalance: 3500000,
       status: LoanStatus.ACTIVE,
       notes: "Pinjaman untuk kebutuhan mendadak",
+      createdById: owner.id,
+    },
+  })
+
+  // Loan for crew-linked employee (EMP005 = Eko Prasetyo)
+  const crewLoan = await prisma.employeeLoan.create({
+    data: {
+      employeeId: createdEmployees[4].id,
+      loanDate: new Date("2026-08-01"),
+      principalAmount: 2000000,
+      installmentAmount: 200000,
+      remainingBalance: 1800000,
+      status: LoanStatus.ACTIVE,
+      notes: "Pinjaman crew untuk kebutuhan pribadi",
       createdById: owner.id,
     },
   })

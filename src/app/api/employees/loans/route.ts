@@ -2,18 +2,31 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { canViewAllFinancialData, filterLoanForPrivacy } from "@/lib/scope"
 
-// GET /api/employees/loans
+// GET /api/employees/loans — row-level: employee sees only own, privileged roles see all
 export async function GET(request: NextRequest) {
   const session = await auth()
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "loans.view")) {
+  const user = session.user as { id: string; role: string }
+
+  // Must have loans.view or attendance.view (crew has attendance.view)
+  const canViewLoans = hasPermission(user.role, "loans.view")
+  const canViewAttendance = hasPermission(user.role, "attendance.view")
+
+  if (!canViewLoans && !canViewAttendance) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
+
+  // Find user's linked employee record (if any)
+  const userRecord = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { employeeProfile: { select: { id: true } } },
+  })
+  const userEmployeeId = userRecord?.employeeProfile?.id || null
 
   const { searchParams } = new URL(request.url)
   const page = Number(searchParams.get("page")) || 1
@@ -22,7 +35,23 @@ export async function GET(request: NextRequest) {
   const status = searchParams.get("status") || ""
 
   const where: Record<string, unknown> = {}
-  if (employeeId) where.employeeId = employeeId
+
+  // Row-level filtering: non-privileged users can only see their own loans
+  if (!canViewAllFinancialData(user.role)) {
+    if (userEmployeeId) {
+      where.employeeId = userEmployeeId
+    } else {
+      // No linked employee — cannot see any loans
+      return NextResponse.json({
+        success: true,
+        data: { items: [], total: 0, page, pageSize, totalPages: 0 },
+      })
+    }
+  } else {
+    // Privileged roles can filter by employeeId if provided
+    if (employeeId) where.employeeId = employeeId
+  }
+
   if (status) where.status = status
 
   const [items, total] = await Promise.all([
@@ -41,21 +70,25 @@ export async function GET(request: NextRequest) {
     prisma.employeeLoan.count({ where }),
   ])
 
+  // Apply privacy filter — hide amounts for other employees' loans
+  const filtered = filterLoanForPrivacy(items, user.role, userEmployeeId)
+
   return NextResponse.json({
     success: true,
-    data: { items, total, page, pageSize, totalPages: Math.ceil(total / pageSize) },
+    data: { items: filtered, total, page, pageSize, totalPages: Math.ceil(total / pageSize) },
   })
 }
 
-// POST /api/employees/loans
+// POST /api/employees/loans — only privileged roles can create loans
 export async function POST(request: NextRequest) {
   const session = await auth()
   if (!session?.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "loans.create")) {
+  const user = session.user as { id: string; role: string }
+
+  if (!hasPermission(user.role, "loans.create")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -71,6 +104,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Jumlah harus lebih dari 0" }, { status: 400 })
     }
 
+    // Verify employee exists
+    const employee = await prisma.employee.findUnique({ where: { id: employeeId } })
+    if (!employee) {
+      return NextResponse.json({ error: "Karyawan tidak ditemukan" }, { status: 404 })
+    }
+
     const loan = await prisma.employeeLoan.create({
       data: {
         employeeId,
@@ -80,14 +119,14 @@ export async function POST(request: NextRequest) {
         remainingBalance: principalAmount,
         status: "PENDING",
         notes: notes || null,
-        createdById: (session.user as { id: string }).id,
+        createdById: user.id,
       },
       include: { employee: { select: { fullName: true, employeeCode: true } } },
     })
 
     await prisma.auditLog.create({
       data: {
-        userId: (session.user as { id: string }).id,
+        userId: user.id,
         action: "CREATE",
         module: "loans",
         recordType: "EmployeeLoan",

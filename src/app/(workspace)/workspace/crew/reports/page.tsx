@@ -1,0 +1,221 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { FileText, Plus, Loader2 } from "lucide-react"
+
+interface Report {
+  id: string
+  title: string
+  type: string
+  priority: string
+  content: string
+  status: string
+  businessUnit: { name: string }
+  createdAt: string
+}
+
+export default function CrewReportsPage() {
+  const [reports, setReports] = useState<Report[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [form, setForm] = useState({
+    title: "",
+    type: "DAILY_ACTIVITY",
+    priority: "NORMAL",
+    content: "",
+    businessUnitId: "",
+  })
+
+  useEffect(() => {
+    fetchReports()
+  }, [])
+
+  async function fetchReports() {
+    try {
+      const res = await fetch("/api/reports?pageSize=50")
+      const data = await res.json()
+      if (data.success) {
+        setReports(data.data.items)
+        // Auto-set business unit from first report's unit
+        if (data.data.items.length > 0 && !form.businessUnitId) {
+          // Will be set from user's assignment
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch reports:", err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setSubmitting(true)
+
+    try {
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      })
+
+      if (res.ok) {
+        setShowForm(false)
+        setForm({ title: "", type: "DAILY_ACTIVITY", priority: "NORMAL", content: "", businessUnitId: "" })
+        fetchReports()
+      }
+    } catch (err) {
+      console.error("Failed to submit report:", err)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function getStatusColor(status: string) {
+    switch (status) {
+      case "APPROVED": return "bg-emerald-100 text-emerald-700"
+      case "REJECTED": return "bg-red-100 text-red-700"
+      case "UNDER_REVIEW": return "bg-blue-100 text-blue-700"
+      case "ACTION_REQUIRED": return "bg-amber-100 text-amber-700"
+      default: return "bg-slate-100 text-slate-700"
+    }
+  }
+
+  function getTypeLabel(type: string) {
+    switch (type) {
+      case "DAILY_ACTIVITY": return "Laporan Harian"
+      case "OPERATIONAL_INCIDENT": return "Insiden Operasional"
+      case "MAINTENANCE": return "Maintenance"
+      case "FINANCIAL_SUMMARY": return "Ringkasan Keuangan"
+      default: return type
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Lapor Sama Pakwa</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Kirim laporan ke manajemen</p>
+        </div>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors"
+        >
+          <Plus size={16} />
+          Kirim Laporan
+        </button>
+      </div>
+
+      {/* Report Form */}
+      {showForm && (
+        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-6">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Laporan Baru</h3>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Judul</label>
+              <input
+                type="text"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                required
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                placeholder="Judul laporan"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Tipe</label>
+                <select
+                  value={form.type}
+                  onChange={(e) => setForm({ ...form, type: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                >
+                  <option value="DAILY_ACTIVITY">Laporan Harian</option>
+                  <option value="OPERATIONAL_INCIDENT">Insiden Operasional</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Prioritas</label>
+                <select
+                  value={form.priority}
+                  onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                >
+                  <option value="LOW">Rendah</option>
+                  <option value="NORMAL">Normal</option>
+                  <option value="HIGH">Tinggi</option>
+                  <option value="CRITICAL">Kritis</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Isi Laporan</label>
+              <textarea
+                value={form.content}
+                onChange={(e) => setForm({ ...form, content: e.target.value })}
+                required
+                rows={4}
+                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                placeholder="Jelaskan situasi, aktivitas, atau masalah yang perlu dilaporkan..."
+              />
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-2"
+              >
+                {submitting ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                Kirim
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Reports List */}
+      <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+          <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300">Daftar Laporan</h3>
+        </div>
+        {loading ? (
+          <div className="p-8 text-center">
+            <Loader2 className="animate-spin text-indigo-600 mx-auto" size={24} />
+          </div>
+        ) : reports.length === 0 ? (
+          <div className="p-8 text-center text-slate-500 dark:text-slate-400">
+            Belum ada laporan.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-200 dark:divide-slate-800">
+            {reports.map((report) => (
+              <div key={report.id} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white">{report.title}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      {getTypeLabel(report.type)} • {report.businessUnit.name} • {new Date(report.createdAt).toLocaleDateString("id-ID")}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2">{report.content}</p>
+                  </div>
+                  <span className={`px-2 py-1 text-xs rounded-full ml-3 flex-shrink-0 ${getStatusColor(report.status)}`}>
+                    {report.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

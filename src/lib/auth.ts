@@ -2,10 +2,13 @@ import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
 import { PrismaClient } from "@prisma/client"
+import { ROLE_GROUPS, getScopeLevel } from "@/lib/permissions"
 
 declare module "next-auth" {
   interface User {
     role: string
+    roleGroup: string
+    businessUnitIds: string[]
   }
   interface Session {
     user: {
@@ -13,9 +16,13 @@ declare module "next-auth" {
       email: string
       name: string
       role: string
+      roleGroup: string
+      businessUnitIds: string[]
     }
   }
 }
+
+
 
 function getPrisma() {
   return new PrismaClient()
@@ -41,7 +48,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           const user = await prisma.user.findUnique({
             where: { email },
-            include: { role: true },
+            include: {
+              role: true,
+              businessUnitAssignments: {
+                select: { businessUnitId: true },
+              },
+            },
           })
 
           if (!user) {
@@ -68,11 +80,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           await prisma.$disconnect()
 
+          const roleGroup = ROLE_GROUPS[user.role.name] || user.role.name
+          const businessUnitIds = user.businessUnitAssignments.map(
+            (a) => a.businessUnitId
+          )
+
           return {
             id: user.id,
             email: user.email,
             name: user.name,
             role: user.role.name,
+            roleGroup,
+            businessUnitIds,
           }
         } catch (err) {
           console.error("[Auth] Authorize error:", err)
@@ -91,14 +110,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
-        token.role = (user as unknown as { role: string }).role
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const u = user as any
+        token.role = u.role
+        token.roleGroup = u.roleGroup
+        token.businessUnitIds = u.businessUnitIds
       }
       return token
     },
     async session({ session, token }) {
       if (session.user) {
-        session.user.id = token.id as string
-        session.user.role = token.role as string
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const su = session.user as any
+        su.id = token.id
+        su.role = token.role
+        su.roleGroup = token.roleGroup
+        su.businessUnitIds = token.businessUnitIds
       }
       return session
     },

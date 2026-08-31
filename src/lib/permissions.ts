@@ -69,12 +69,30 @@ export const PERMISSIONS = {
   // Settings
   SETTINGS_VIEW: "settings.view",
   SETTINGS_MANAGE: "settings.manage",
+
+  // LAPOR SAMA PAKWA
+  REPORT_SUBMIT: "report.submit",
+  REPORT_VIEW_OWN: "report.view.own",
+  REPORT_VIEW_ALL: "report.view.all",
+  REPORT_REVIEW: "report.review",
 } as const
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]
 
-// Role → Permissions mapping
-export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
+// Role Groups
+export type RoleGroup = "OWNER" | "FINANCE" | "DEV" | "RELIABILITY" | "CREW"
+
+// Role → Group mapping
+export const ROLE_GROUPS: Record<string, RoleGroup> = {
+  OWNER: "OWNER",
+  FINANCE: "FINANCE",
+  DEVELOPER: "DEV",
+  RELIABILITY: "RELIABILITY",
+  CREW: "CREW",
+}
+
+// Role Group → Permissions mapping
+export const ROLE_GROUP_PERMISSIONS: Record<RoleGroup, Permission[]> = {
   OWNER: [
     PERMISSIONS.DASHBOARD_VIEW,
     PERMISSIONS.FINANCE_INCOME_VIEW,
@@ -116,6 +134,10 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     PERMISSIONS.AUDIT_VIEW,
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.SETTINGS_MANAGE,
+    PERMISSIONS.REPORT_SUBMIT,
+    PERMISSIONS.REPORT_VIEW_OWN,
+    PERMISSIONS.REPORT_VIEW_ALL,
+    PERMISSIONS.REPORT_REVIEW,
   ],
   FINANCE: [
     PERMISSIONS.DASHBOARD_VIEW,
@@ -141,18 +163,96 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   ],
   DEV: [
     PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.BUSINESS_VIEW,
     PERMISSIONS.AUDIT_VIEW,
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.SETTINGS_MANAGE,
   ],
+  RELIABILITY: [
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.ATTENDANCE_VIEW,
+    PERMISSIONS.ATTENDANCE_CREATE,
+    PERMISSIONS.ATTENDANCE_EDIT,
+    PERMISSIONS.ASSETS_VIEW,
+    PERMISSIONS.ASSETS_CREATE,
+    PERMISSIONS.ASSETS_EDIT,
+    PERMISSIONS.OPERATIONS_VIEW,
+    PERMISSIONS.OPERATIONS_CREATE,
+    PERMISSIONS.OPERATIONS_EDIT,
+    PERMISSIONS.BUSINESS_VIEW,
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORT_SUBMIT,
+    PERMISSIONS.REPORT_VIEW_OWN,
+  ],
+  CREW: [
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.ATTENDANCE_VIEW,
+    PERMISSIONS.ASSETS_VIEW,
+    PERMISSIONS.OPERATIONS_VIEW,
+    PERMISSIONS.BUSINESS_VIEW,
+    PERMISSIONS.REPORT_SUBMIT,
+    PERMISSIONS.REPORT_VIEW_OWN,
+  ],
+}
+
+// Backward-compatible role name → permissions mapping
+export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
+  OWNER: ROLE_GROUP_PERMISSIONS.OWNER,
+  FINANCE: ROLE_GROUP_PERMISSIONS.FINANCE,
+  DEVELOPER: ROLE_GROUP_PERMISSIONS.DEV,
+  RELIABILITY: ROLE_GROUP_PERMISSIONS.RELIABILITY,
+  CREW: ROLE_GROUP_PERMISSIONS.CREW,
+  // Legacy aliases
+  DEV: ROLE_GROUP_PERMISSIONS.DEV,
+}
+
+// Privilege hierarchy — higher index = more privileged
+const ROLE_HIERARCHY: string[] = ["CREW", "RELIABILITY", "FINANCE", "DEV", "OWNER"]
+
+// Determine which roles a given role can create/manage
+export function canManageRole(actorRole: string, targetRole: string): boolean {
+  const actorGroup = ROLE_GROUPS[actorRole] || ROLE_GROUPS[actorRole as keyof typeof ROLE_GROUPS]
+  const targetGroup = ROLE_GROUPS[targetRole] || ROLE_GROUPS[targetRole as keyof typeof ROLE_GROUPS]
+
+  if (!actorGroup || !targetGroup) return false
+  if (actorGroup === "OWNER") return true
+
+  const actorIdx = ROLE_HIERARCHY.indexOf(actorGroup)
+  const targetIdx = ROLE_HIERARCHY.indexOf(targetGroup)
+
+  // Can only manage roles at same or lower level
+  return actorIdx > targetIdx
 }
 
 export function hasPermission(roleName: string, permission: Permission): boolean {
-  const rolePerms = ROLE_PERMISSIONS[roleName]
+  const group = ROLE_GROUPS[roleName]
+  if (!group) {
+    // Try legacy lookup
+    const rolePerms = ROLE_PERMISSIONS[roleName]
+    if (!rolePerms) return false
+    return rolePerms.includes(permission)
+  }
+  const rolePerms = ROLE_GROUP_PERMISSIONS[group]
   if (!rolePerms) return false
   return rolePerms.includes(permission)
 }
 
 export function getRolePermissions(roleName: string): Permission[] {
+  const group = ROLE_GROUPS[roleName]
+  if (group) return ROLE_GROUP_PERMISSIONS[group] || []
   return ROLE_PERMISSIONS[roleName] || []
+}
+
+export function getRoleGroup(roleName: string): RoleGroup | null {
+  return ROLE_GROUPS[roleName] || null
+}
+
+// Scope level based on role group
+export type ScopeLevel = "global" | "multi" | "single"
+
+export function getScopeLevel(roleName: string): ScopeLevel {
+  const group = ROLE_GROUPS[roleName]
+  if (group === "OWNER" || group === "DEV") return "global"
+  if (group === "CREW") return "single"
+  return "multi" // FINANCE, RELIABILITY
 }

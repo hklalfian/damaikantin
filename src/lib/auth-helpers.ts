@@ -1,8 +1,7 @@
 "use server"
 
-import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { hasPermission, type Permission } from "@/lib/permissions"
+import { hasPermission, type Permission, getScopeLevel } from "@/lib/permissions"
 import { createPrismaClient } from "@/lib/db"
 import { auth } from "@/lib/auth"
 
@@ -11,11 +10,16 @@ interface SessionUser {
   email: string
   name: string
   role: string
+  roleGroup: string
+  businessUnitIds: string[]
+}
+
+export interface ScopedUser extends SessionUser {
+  scopeLevel: ReturnType<typeof getScopeLevel>
 }
 
 export async function getSession(): Promise<{ user: SessionUser } | null> {
   try {
-    // Use NextAuth v5's auth() which handles JWE decryption internally
     const session = await auth()
 
     if (!session?.user) return null
@@ -26,6 +30,8 @@ export async function getSession(): Promise<{ user: SessionUser } | null> {
         email: session.user.email || "",
         name: session.user.name || "",
         role: (session.user as any).role || "",
+        roleGroup: (session.user as any).roleGroup || "",
+        businessUnitIds: (session.user as any).businessUnitIds || [],
       },
     }
   } catch (err) {
@@ -34,20 +40,23 @@ export async function getSession(): Promise<{ user: SessionUser } | null> {
   }
 }
 
-export async function requireAuth() {
+export async function requireAuth(): Promise<ScopedUser> {
   const session = await getSession()
   if (!session?.user) {
     redirect("/login")
   }
-  return session
+  return {
+    ...session.user,
+    scopeLevel: getScopeLevel(session.user.role),
+  }
 }
 
-export async function requirePermission(permission: Permission) {
-  const session = await requireAuth()
-  if (!hasPermission(session.user.role, permission)) {
+export async function requirePermission(permission: Permission): Promise<ScopedUser> {
+  const user = await requireAuth()
+  if (!hasPermission(user.role, permission)) {
     throw new Error("Unauthorized")
   }
-  return session
+  return user
 }
 
 export async function getCurrentUser() {
@@ -66,6 +75,9 @@ export async function getCurrentUser() {
             },
           },
         },
+        businessUnitAssignments: {
+          include: { businessUnit: { select: { id: true, name: true, code: true } } },
+        },
       },
     })
     await prisma.$disconnect()
@@ -78,6 +90,11 @@ export async function getCurrentUser() {
       name: user.name,
       role: user.role.name,
       permissions: user.role.rolePermissions.map((rp) => rp.permission.name),
+      businessUnits: user.businessUnitAssignments.map((a) => ({
+        id: a.businessUnit.id,
+        name: a.businessUnit.name,
+        code: a.businessUnit.code,
+      })),
       status: user.status,
     }
   } catch (err) {
@@ -87,7 +104,7 @@ export async function getCurrentUser() {
 }
 
 export async function hasUserPermission(permission: Permission): Promise<boolean> {
-  const user = await getCurrentUser()
+  const user = await getSession()
   if (!user) return false
-  return hasPermission(user.role, permission)
+  return hasPermission(user.user.role, permission)
 }
