@@ -136,8 +136,9 @@ async function main() {
 
   console.log("Role permissions assigned")
 
-  // Create demo users
-  const passwordHash = await bcrypt.hash("password123", 12)
+  // Create demo users - passwords from env or fallback for dev only
+  const defaultPassword = process.env.SEED_PASSWORD || "ChangeMe123!"
+  const passwordHash = await bcrypt.hash(defaultPassword, 12)
 
   const owner = await prisma.user.upsert({
     where: { email: "owner@damai-kantin.com" },
@@ -469,9 +470,10 @@ async function main() {
 
   console.log("\n✅ Seed completed successfully!")
   console.log("\nDemo credentials:")
-  console.log("  Owner:  owner@damai-kantin.com  / password123")
-  console.log("  Finance: finance@damai-kantin.com / password123")
-  console.log("  Dev:    dev@damai-kantin.com     / password123")
+  console.log("  Owner:  owner@damai-kantin.com")
+  console.log("  Finance: finance@damai-kantin.com")
+  console.log("  Dev:    dev@damai-kantin.com")
+  console.log("\n⚠️  Change passwords after first login!")
 }
 
 main()
