@@ -46,13 +46,13 @@ function LoginForm() {
   return (
     <div className="min-h-screen flex">
       {/* Left Panel — Branding */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900">
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-[#072122] via-[#013434] to-[#072122]">
         {/* Decorative pattern */}
         <div className="absolute inset-0 opacity-[0.04]">
           <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" strokeWidth="0.5" />
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#eadfc7" strokeWidth="0.5" />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#grid)" />
@@ -60,8 +60,8 @@ function LoginForm() {
         </div>
 
         {/* Decorative circles */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-indigo-500/10 blur-3xl" />
-        <div className="absolute -bottom-32 -left-32 w-[500px] h-[500px] rounded-full bg-indigo-400/10 blur-3xl" />
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#013434]/20 blur-3xl" />
+        <div className="absolute -bottom-32 -left-32 w-[500px] h-[500px] rounded-full bg-[#013434]/15 blur-3xl" />
 
         <div className="relative z-10 flex flex-col items-center justify-center w-full px-12">
           {/* Logo */}
@@ -94,16 +94,16 @@ function LoginForm() {
             ].map((unit) => (
               <div
                 key={unit.label}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/[0.06] backdrop-blur-sm border border-white/[0.08]"
+                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#eadfc7]/[0.06] backdrop-blur-sm border border-[#eadfc7]/[0.08]"
               >
                 <span className="text-lg">{unit.icon}</span>
-                <span className="text-sm font-medium text-white/90">{unit.label}</span>
+                <span className="text-sm font-medium text-[#eadfc7]/90">{unit.label}</span>
               </div>
             ))}
           </div>
 
           <div className="mt-12 text-center">
-            <p className="text-indigo-300/60 text-xs">
+            <p className="text-[#eadfc7]/60 text-xs">
               Kelola bisnis Anda dengan lebih efisien
             </p>
           </div>
@@ -170,7 +170,7 @@ function LoginForm() {
                   required
                   disabled={isLoading}
                   className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm
-                    focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500
+                    focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]
                     disabled:opacity-50 disabled:cursor-not-allowed
                     placeholder:text-slate-400 transition-colors"
                   placeholder="name@damai-kantin.com"
@@ -193,7 +193,7 @@ function LoginForm() {
                     required
                     disabled={isLoading}
                     className="w-full px-3.5 py-2.5 pr-10 border border-slate-300 rounded-lg text-sm
-                      focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500
+                      focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]
                       disabled:opacity-50 disabled:cursor-not-allowed
                       placeholder:text-slate-400 transition-colors"
                     placeholder="Masukkan password"
@@ -212,10 +212,10 @@ function LoginForm() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-4 bg-indigo-600 text-white rounded-lg text-sm font-semibold
-                  hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2
+                className="w-full py-2.5 px-4 bg-[#013434] text-[#eadfc7] rounded-lg text-sm font-semibold
+                  hover:bg-[#072122] focus:outline-none focus:ring-2 focus:ring-[#013434] focus:ring-offset-2
                   disabled:opacity-50 disabled:cursor-not-allowed
-                  transition-all shadow-sm shadow-indigo-600/25
+                  transition-all shadow-sm shadow-[#013434]/25
                   flex items-center justify-center gap-2"
               >
                 {isLoading ? (
@@ -244,7 +244,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-white">
-          <Loader2 className="animate-spin text-indigo-600" size={32} />
+          <Loader2 className="animate-spin text-[#013434]" size={32} />
         </div>
       }
     >

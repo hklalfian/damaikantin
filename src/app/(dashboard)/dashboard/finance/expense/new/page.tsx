@@ -62,12 +62,12 @@ export default function NewExpensePage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Tanggal <span className="text-red-500">*</span></label>
-              <input type="date" {...register("transactionDate")} className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              <input type="date" {...register("transactionDate")} className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
               {errors.transactionDate && <p className="text-xs text-red-500 mt-1">{errors.transactionDate.message}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Business Unit <span className="text-red-500">*</span></label>
-              <select {...register("businessUnitId")} className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+              <select {...register("businessUnitId")} className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
                 <option value="">Pilih Business Unit</option>
               </select>
               {errors.businessUnitId && <p className="text-xs text-red-500 mt-1">{errors.businessUnitId.message}</p>}
@@ -77,12 +77,12 @@ export default function NewExpensePage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Kategori <span className="text-red-500">*</span></label>
-              <input type="text" {...register("category")} placeholder="Contoh: Gaji, Bahan Baku" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              <input type="text" {...register("category")} placeholder="Contoh: Gaji, Bahan Baku" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
               {errors.category && <p className="text-xs text-red-500 mt-1">{errors.category.message}</p>}
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Jumlah (Rp) <span className="text-red-500">*</span></label>
-              <input type="number" {...register("amount", { valueAsNumber: true })} placeholder="0" min="1" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              <input type="number" {...register("amount", { valueAsNumber: true })} placeholder="0" min="1" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
               {errors.amount && <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>}
             </div>
           </div>
@@ -90,7 +90,7 @@ export default function NewExpensePage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Metode Pembayaran <span className="text-red-500">*</span></label>
-              <select {...register("paymentMethod")} className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+              <select {...register("paymentMethod")} className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
                 <option value="CASH">Cash</option>
                 <option value="TRANSFER">Transfer</option>
                 <option value="QRIS">QRIS</option>
@@ -99,17 +99,17 @@ export default function NewExpensePage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Vendor</label>
-              <input type="text" {...register("vendor")} placeholder="Nama vendor" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              <input type="text" {...register("vendor")} placeholder="Nama vendor" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
             </div>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Deskripsi</label>
-            <textarea {...register("description")} rows={3} placeholder="Deskripsi pengeluaran" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            <textarea {...register("description")} rows={3} placeholder="Deskripsi pengeluaran" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
           </div>
 
           <div className="flex gap-3 pt-4">
-            <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
+            <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2">
               {isSubmitting && <Loader2 size={14} className="animate-spin" />}
               Simpan
             </button>

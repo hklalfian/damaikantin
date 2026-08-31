@@ -65,7 +65,7 @@ export default async function AssetsPage({
           <p className="text-sm text-slate-500 mt-1">Kelola data aset bisnis</p>
         </div>
         {hasPermission(role, "assets.create") && (
-          <a href="/dashboard/assets/new" className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 transition-colors">
+          <a href="/dashboard/assets/new" className="inline-flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors">
             <Plus size={16} />
             Tambah Asset
           </a>
@@ -77,15 +77,15 @@ export default async function AssetsPage({
         <form className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2 flex-1 min-w-[200px]">
             <Search size={16} className="text-slate-400" />
-            <input type="text" name="search" defaultValue={search} placeholder="Cari nama, kode, kategori..." className="flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            <input type="text" name="search" defaultValue={search} placeholder="Cari nama, kode, kategori..." className="flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
           </div>
-          <select name="businessUnitId" defaultValue={businessUnitId} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          <select name="businessUnitId" defaultValue={businessUnitId} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
             <option value="">Semua Business Unit</option>
             {businessUnits.map((unit) => (
               <option key={unit.id} value={unit.id}>{unit.name}</option>
             ))}
           </select>
-          <select name="status" defaultValue={status} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          <select name="status" defaultValue={status} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
             <option value="">Semua Status</option>
             <option value="ACTIVE">Active</option>
             <option value="MAINTENANCE">Maintenance</option>

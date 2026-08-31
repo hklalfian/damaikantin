@@ -39,7 +39,7 @@ export default async function AuditPage({
     UPDATE: "bg-blue-50 text-blue-700",
     DELETE: "bg-red-50 text-red-700",
     VOID: "bg-amber-50 text-amber-700",
-    LOGIN: "bg-indigo-50 text-indigo-700",
+    LOGIN: "bg-[#eadfc7]/40 text-[#013434]",
     LOGOUT: "bg-slate-100 text-slate-600",
     EXPORT: "bg-purple-50 text-purple-700",
   }

@@ -65,7 +65,7 @@ export default function ReportsPage() {
               type="date"
               value={dateRange.start}
               onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
-              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             />
           </div>
           <div>
@@ -74,7 +74,7 @@ export default function ReportsPage() {
               type="date"
               value={dateRange.end}
               onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
-              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             />
           </div>
           <div>
@@ -82,7 +82,7 @@ export default function ReportsPage() {
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as "pdf" | "excel")}
-              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             >
               <option value="pdf">PDF</option>
               <option value="excel">Excel</option>
@@ -108,7 +108,7 @@ export default function ReportsPage() {
               <button
                 onClick={() => handleExport(report.id)}
                 disabled={loading === report.id}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-md text-xs font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#013434] text-white rounded-md text-xs font-medium hover:bg-[#072122] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading === report.id ? (
                   <Loader2 size={12} className="animate-spin" />

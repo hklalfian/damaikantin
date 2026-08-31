@@ -68,7 +68,7 @@ export default async function AttendancePage({
         {hasPermission(role, "attendance.create") && (
           <a
             href="/dashboard/employees/attendance/new"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors"
           >
             <Plus size={16} />
             Tambah Absensi
@@ -79,13 +79,13 @@ export default async function AttendancePage({
       {/* Filters */}
       <div className="bg-white rounded-lg border border-slate-200 p-4">
         <form className="flex items-center gap-4 flex-wrap">
-          <select name="employeeId" defaultValue={employeeId} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          <select name="employeeId" defaultValue={employeeId} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
             <option value="">Semua Karyawan</option>
             {employees.map((emp) => (
               <option key={emp.id} value={emp.id}>{emp.employeeCode} - {emp.fullName}</option>
             ))}
           </select>
-          <select name="status" defaultValue={status} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          <select name="status" defaultValue={status} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
             <option value="">Semua Status</option>
             {Object.entries(statusLabels).map(([key, label]) => (
               <option key={key} value={key}>{label}</option>

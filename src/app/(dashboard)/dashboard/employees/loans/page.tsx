@@ -47,7 +47,7 @@ export default async function LoansPage({
     PENDING: "bg-amber-50 text-amber-700",
     APPROVED: "bg-blue-50 text-blue-700",
     ACTIVE: "bg-emerald-50 text-emerald-700",
-    PARTIALLY_PAID: "bg-indigo-50 text-indigo-700",
+    PARTIALLY_PAID: "bg-[#eadfc7]/40 text-[#013434]",
     PAID: "bg-slate-100 text-slate-600",
     REJECTED: "bg-red-50 text-red-700",
   }
@@ -60,7 +60,7 @@ export default async function LoansPage({
           <p className="text-sm text-slate-500 mt-1">Kelola pinjaman karyawan</p>
         </div>
         {hasPermission(role, "loans.create") && (
-          <a href="/dashboard/employees/loans/new" className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 transition-colors">
+          <a href="/dashboard/employees/loans/new" className="inline-flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors">
             <Plus size={16} />
             Tambah Pinjaman
           </a>
@@ -70,7 +70,7 @@ export default async function LoansPage({
       {/* Filters */}
       <div className="bg-white rounded-lg border border-slate-200 p-4">
         <form className="flex items-center gap-4">
-          <select name="status" defaultValue={status} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+          <select name="status" defaultValue={status} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
             <option value="">Semua Status</option>
             <option value="PENDING">Pending</option>
             <option value="APPROVED">Approved</option>

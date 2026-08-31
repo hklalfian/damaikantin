@@ -81,7 +81,7 @@ export default function NewIncomePage() {
               <input
                 type="date"
                 {...register("transactionDate")}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               />
               {errors.transactionDate && (
                 <p className="text-xs text-red-500 mt-1">{errors.transactionDate.message}</p>
@@ -94,7 +94,7 @@ export default function NewIncomePage() {
               </label>
               <select
                 {...register("businessUnitId")}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               >
                 <option value="">Pilih Business Unit</option>
                 {/* TODO: Load business units from props */}
@@ -114,7 +114,7 @@ export default function NewIncomePage() {
                 type="text"
                 {...register("category")}
                 placeholder="Contoh: Penjualan, Service"
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               />
               {errors.category && (
                 <p className="text-xs text-red-500 mt-1">{errors.category.message}</p>
@@ -130,7 +130,7 @@ export default function NewIncomePage() {
                 {...register("amount", { valueAsNumber: true })}
                 placeholder="0"
                 min="1"
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               />
               {errors.amount && (
                 <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>
@@ -145,7 +145,7 @@ export default function NewIncomePage() {
               </label>
               <select
                 {...register("paymentMethod")}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               >
                 <option value="CASH">Cash</option>
                 <option value="TRANSFER">Transfer</option>
@@ -165,7 +165,7 @@ export default function NewIncomePage() {
                 type="text"
                 {...register("reference")}
                 placeholder="Nomor referensi"
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               />
             </div>
           </div>
@@ -178,7 +178,7 @@ export default function NewIncomePage() {
               {...register("description")}
               rows={3}
               placeholder="Deskripsi pemasukan"
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             />
           </div>
 
@@ -186,7 +186,7 @@ export default function NewIncomePage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+              className="px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
             >
               {isSubmitting && <Loader2 size={14} className="animate-spin" />}
               Simpan

@@ -61,7 +61,7 @@ export default function RecapPage() {
                 onClick={() => setPeriod(p)}
                 className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
                   period === p
-                    ? "bg-indigo-600 text-white"
+                    ? "bg-[#013434] text-white"
                     : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
@@ -73,14 +73,14 @@ export default function RecapPage() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           />
         </div>
       </div>
 
       {loading ? (
         <div className="bg-white rounded-lg border border-slate-200 p-12 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto" />
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#013434] mx-auto" />
           <p className="text-sm text-slate-500 mt-4">Memuat data...</p>
         </div>
       ) : data ? (

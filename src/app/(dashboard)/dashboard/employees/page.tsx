@@ -76,7 +76,7 @@ export default async function EmployeesPage({
         {hasPermission(role, "employees.create") && (
           <Link
             href="/dashboard/employees/new"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors"
           >
             <Plus size={16} />
             Tambah Karyawan
@@ -94,13 +94,13 @@ export default async function EmployeesPage({
               name="search"
               defaultValue={search}
               placeholder="Cari nama, kode, posisi..."
-              className="flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             />
           </div>
           <select
             name="businessUnitId"
             defaultValue={businessUnitId}
-            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           >
             <option value="">Semua Business Unit</option>
             {businessUnits.map((unit) => (
@@ -110,7 +110,7 @@ export default async function EmployeesPage({
           <select
             name="status"
             defaultValue={status}
-            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           >
             <option value="">Semua Status</option>
             <option value="ACTIVE">Active</option>

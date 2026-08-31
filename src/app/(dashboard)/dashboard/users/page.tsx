@@ -56,7 +56,7 @@ export default async function UsersPage() {
                   </td>
                   <td className="px-4 py-3 text-slate-700">{user.email}</td>
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#eadfc7]/40 text-[#013434]">
                       {user.role.name}
                     </span>
                   </td>

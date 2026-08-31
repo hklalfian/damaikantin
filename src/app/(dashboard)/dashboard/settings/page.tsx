@@ -37,7 +37,7 @@ export default async function SettingsPage() {
           <div className="flex items-center justify-between py-3 border-b border-slate-100">
             <span className="text-sm text-slate-700">Role Aktif</span>
             <span className="inline-flex items-center gap-1.5">
-              <Shield size={14} className="text-indigo-600" />
+              <Shield size={14} className="text-[#013434]" />
               <span className="text-sm font-medium text-slate-900">{role}</span>
             </span>
           </div>

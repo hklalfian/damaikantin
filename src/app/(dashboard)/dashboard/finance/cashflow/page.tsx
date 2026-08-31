@@ -96,7 +96,7 @@ export default async function CashflowPage({
             type="date"
             name="date"
             defaultValue={dateStr || new Date().toISOString().split("T")[0]}
-            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           />
           <button
             type="submit"
