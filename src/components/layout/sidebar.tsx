@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { signOut } from "next-auth/react"
+import { useTheme } from "@/lib/theme-context"
 import {
   LayoutDashboard,
   Coffee,
@@ -27,6 +28,8 @@ import {
   ChevronDown,
   ChevronRight,
   Building2,
+  Sun,
+  Moon,
 } from "lucide-react"
 import { useState } from "react"
 
@@ -95,6 +98,7 @@ interface SidebarProps {
 
 export default function Sidebar({ user }: SidebarProps) {
   const pathname = usePathname()
+  const { theme, toggleTheme } = useTheme()
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     Business: true,
     Finance: true,
@@ -113,13 +117,20 @@ export default function Sidebar({ user }: SidebarProps) {
   }
 
   return (
-    <aside className="w-64 bg-white border-r border-slate-200 flex flex-col h-screen fixed left-0 top-0">
+    <aside className="w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-screen fixed left-0 top-0">
       {/* Logo */}
-      <div className="p-6 border-b border-slate-200">
-        <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-          DAMAI KANTIN
-        </h1>
-        <p className="text-xs text-slate-500 mt-0.5">Management System</p>
+      <div className="p-5 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+            <span className="text-base font-bold text-white tracking-tight">DK</span>
+          </div>
+          <div>
+            <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+              DAMAI KANTIN
+            </h1>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Management System</p>
+          </div>
+        </div>
       </div>
 
       {/* Navigation */}
@@ -130,18 +141,18 @@ export default function Sidebar({ user }: SidebarProps) {
               <>
                 <button
                   onClick={() => toggleSection(item.label)}
-                  className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
                     ${isSectionActive(item)
-                      ? "bg-indigo-50 text-indigo-700 font-medium"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                      ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 font-medium"
+                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
                     }`}
                 >
                   {item.icon}
                   <span className="flex-1 text-left">{item.label}</span>
                   {openSections[item.label] ? (
-                    <ChevronDown size={14} className="text-slate-400" />
+                    <ChevronDown size={14} className="text-slate-400 dark:text-slate-500" />
                   ) : (
-                    <ChevronRight size={14} className="text-slate-400" />
+                    <ChevronRight size={14} className="text-slate-400 dark:text-slate-500" />
                   )}
                 </button>
                 {openSections[item.label] && (
@@ -150,10 +161,10 @@ export default function Sidebar({ user }: SidebarProps) {
                       <Link
                         key={child.href}
                         href={child.href!}
-                        className={`flex items-center gap-3 px-3 py-1.5 text-sm rounded-md transition-colors
+                        className={`flex items-center gap-3 px-3 py-1.5 text-sm rounded-lg transition-colors
                           ${isActive(child.href!)
-                            ? "bg-indigo-50 text-indigo-700 font-medium"
-                            : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                            ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 font-medium"
+                            : "text-slate-500 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-300"
                           }`}
                       >
                         {child.icon}
@@ -166,10 +177,10 @@ export default function Sidebar({ user }: SidebarProps) {
             ) : (
               <Link
                 href={item.href!}
-                className={`flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors
+                className={`flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
                   ${isActive(item.href!)
-                    ? "bg-indigo-50 text-indigo-700 font-medium"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 font-medium"
+                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
                   }`}
               >
                 {item.icon}
@@ -180,18 +191,29 @@ export default function Sidebar({ user }: SidebarProps) {
         ))}
       </nav>
 
-      {/* User Info */}
-      <div className="p-4 border-t border-slate-200">
-        <div className="flex items-center justify-between">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-900 truncate">
+      {/* Bottom Section */}
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        {/* Dark Mode Toggle */}
+        <button
+          onClick={toggleTheme}
+          className="w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
+            text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+        >
+          {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+        </button>
+
+        {/* User Info */}
+        <div className="flex items-center justify-between px-3 py-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
               {user?.name || "User"}
             </p>
-            <p className="text-xs text-slate-500 truncate">{user?.role || "Role"}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.role || "Role"}</p>
           </div>
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-md transition-colors"
+            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
             title="Logout"
           >
             <LogOut size={16} />
