@@ -51,7 +51,7 @@ const navItems: NavItem[] = [
       { label: "Market", href: "/dashboard/business/market", icon: <ShoppingBag size={18} /> },
       { label: "Flying Fox", href: "/dashboard/business/flying-fox", icon: <Wind size={18} /> },
       { label: "ATV & Scooter", href: "/dashboard/business/atv-scooter", icon: <Car size={18} /> },
-      { label: "Kolber", href: "/dashboard/business/kolber", icon: <Wifi size={18} /> },
+      { label: "Kolam Renang", href: "/dashboard/business/kolam-renang", icon: <Wifi size={18} /> },
     ],
   },
   {

@@ -10,7 +10,7 @@ const SLUG_MAP: Record<string, string> = {
   "market": "MARKET",
   "flying-fox": "FLYING_FOX",
   "atv-scooter": "ATV_SCOOTER",
-  "kolber": "KOLBER",
+  "kolam-renang": "KOLAM_RENANG",
 }
 
 const NAME_MAP: Record<string, string> = {
@@ -18,7 +18,7 @@ const NAME_MAP: Record<string, string> = {
   "market": "Market",
   "flying-fox": "Flying Fox",
   "atv-scooter": "ATV & Scooter",
-  "kolber": "Kolber",
+  "kolam-renang": "Kolam Renang",
 }
 
 export default async function BusinessUnitPage({

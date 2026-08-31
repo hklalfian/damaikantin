@@ -82,7 +82,7 @@ function LoginForm() {
               { icon: "🏪", label: "Market" },
               { icon: "🪂", label: "Flying Fox" },
               { icon: "🏍️", label: "ATV & Scooter" },
-              { icon: "🎣", label: "Kolber" },
+              { icon: "🏊", label: "Kolam Renang" },
             ].map((unit) => (
               <div
                 key={unit.label}

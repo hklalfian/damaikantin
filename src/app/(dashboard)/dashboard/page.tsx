@@ -196,7 +196,7 @@ export default async function DashboardPage() {
             Business Units
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            {["Cafe & Dapur", "Market", "Flying Fox", "ATV & Scooter", "Kolber"].map(
+            {["Cafe & Dapur", "Market", "Flying Fox", "ATV & Scooter", "Kolam Renang"].map(
               (unit) => (
                 <div
                   key={unit}

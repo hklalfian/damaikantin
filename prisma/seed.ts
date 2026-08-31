@@ -184,7 +184,7 @@ async function main() {
     { code: "MARKET", name: "Market", description: "Market operations" },
     { code: "FLYING_FOX", name: "Flying Fox", description: "Flying fox attraction" },
     { code: "ATV_SCOOTER", name: "ATV & Scooter", description: "ATV and scooter rentals" },
-    { code: "KOLBER", name: "Kolber", description: "Kolber operations" },
+    { code: "KOLAM_RENANG", name: "Kolam Renang", description: "Kolam Renang operations" },
   ]
 
   const createdUnits = []
