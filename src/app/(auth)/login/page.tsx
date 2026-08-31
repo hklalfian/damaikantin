@@ -169,7 +169,7 @@ function LoginForm() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   disabled={isLoading}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm text-slate-900
                     focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]
                     disabled:opacity-50 disabled:cursor-not-allowed
                     placeholder:text-slate-400 transition-colors"
@@ -192,7 +192,7 @@ function LoginForm() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     disabled={isLoading}
-                    className="w-full px-3.5 py-2.5 pr-10 border border-slate-300 rounded-lg text-sm
+                    className="w-full px-3.5 py-2.5 pr-10 border border-slate-300 rounded-lg text-sm text-slate-900
                       focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]
                       disabled:opacity-50 disabled:cursor-not-allowed
                       placeholder:text-slate-400 transition-colors"
