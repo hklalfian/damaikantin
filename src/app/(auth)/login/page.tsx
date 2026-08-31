@@ -77,14 +77,11 @@ function LoginForm() {
           </div>
 
           <h1
-            className="text-5xl font-bold text-white tracking-tight mb-3"
+            className="text-5xl font-bold text-white tracking-tight mb-12"
             style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
           >
             DAMAI KANTIN
           </h1>
-          <p className="text-indigo-200 text-lg mb-12">
-            Sistem Manajemen Bisnis
-          </p>
 
           {/* Business units grid */}
           <div className="grid grid-cols-2 gap-4 w-full max-w-sm">
@@ -134,7 +131,6 @@ function LoginForm() {
             >
               DAMAI KANTIN
             </h1>
-            <p className="text-slate-500 mt-1 text-sm">Sistem Manajemen Bisnis</p>
           </div>
 
           {/* Desktop heading (hidden on small) */}
