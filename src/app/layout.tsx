@@ -15,6 +15,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "DAMAI KANTIN",
   description: "Sistem Manajemen Bisnis DAMAI KANTIN",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({
