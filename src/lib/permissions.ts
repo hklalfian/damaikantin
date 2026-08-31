@@ -1,0 +1,158 @@
+// All permissions in the system
+export const PERMISSIONS = {
+  // Dashboard
+  DASHBOARD_VIEW: "dashboard.view",
+
+  // Finance - Income
+  FINANCE_INCOME_VIEW: "finance.income.view",
+  FINANCE_INCOME_CREATE: "finance.income.create",
+  FINANCE_INCOME_EDIT: "finance.income.edit",
+  FINANCE_INCOME_VOID: "finance.income.void",
+
+  // Finance - Expense
+  FINANCE_EXPENSE_VIEW: "finance.expense.view",
+  FINANCE_EXPENSE_CREATE: "finance.expense.create",
+  FINANCE_EXPENSE_EDIT: "finance.expense.edit",
+  FINANCE_EXPENSE_VOID: "finance.expense.void",
+
+  // Finance - Cash Flow & Recap
+  FINANCE_CASHFLOW_VIEW: "finance.cashflow.view",
+  FINANCE_RECAP_VIEW: "finance.recap.view",
+
+  // Finance - Export
+  FINANCE_EXPORT: "finance.export",
+
+  // Employees
+  EMPLOYEES_VIEW: "employees.view",
+  EMPLOYEES_CREATE: "employees.create",
+  EMPLOYEES_EDIT: "employees.edit",
+  EMPLOYEES_ARCHIVE: "employees.archive",
+
+  // Attendance
+  ATTENDANCE_VIEW: "attendance.view",
+  ATTENDANCE_CREATE: "attendance.create",
+  ATTENDANCE_EDIT: "attendance.edit",
+
+  // Loans
+  LOANS_VIEW: "loans.view",
+  LOANS_CREATE: "loans.create",
+  LOANS_APPROVE: "loans.approve",
+  LOANS_PAYMENT_CREATE: "loans.payment.create",
+
+  // Assets
+  ASSETS_VIEW: "assets.view",
+  ASSETS_CREATE: "assets.create",
+  ASSETS_EDIT: "assets.edit",
+  ASSETS_ARCHIVE: "assets.archive",
+
+  // Operations
+  OPERATIONS_VIEW: "operations.view",
+  OPERATIONS_CREATE: "operations.create",
+  OPERATIONS_EDIT: "operations.edit",
+
+  // Reports
+  REPORTS_VIEW: "reports.view",
+  REPORTS_EXPORT: "reports.export",
+
+  // Business Units
+  BUSINESS_VIEW: "business.view",
+
+  // Users
+  USERS_VIEW: "users.view",
+  USERS_CREATE: "users.create",
+  USERS_EDIT: "users.edit",
+  USERS_DISABLE: "users.disable",
+
+  // Audit
+  AUDIT_VIEW: "audit.view",
+
+  // Settings
+  SETTINGS_VIEW: "settings.view",
+  SETTINGS_MANAGE: "settings.manage",
+} as const
+
+export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]
+
+// Role → Permissions mapping
+export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
+  OWNER: [
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.FINANCE_INCOME_VIEW,
+    PERMISSIONS.FINANCE_INCOME_CREATE,
+    PERMISSIONS.FINANCE_INCOME_EDIT,
+    PERMISSIONS.FINANCE_INCOME_VOID,
+    PERMISSIONS.FINANCE_EXPENSE_VIEW,
+    PERMISSIONS.FINANCE_EXPENSE_CREATE,
+    PERMISSIONS.FINANCE_EXPENSE_EDIT,
+    PERMISSIONS.FINANCE_EXPENSE_VOID,
+    PERMISSIONS.FINANCE_CASHFLOW_VIEW,
+    PERMISSIONS.FINANCE_RECAP_VIEW,
+    PERMISSIONS.FINANCE_EXPORT,
+    PERMISSIONS.EMPLOYEES_VIEW,
+    PERMISSIONS.EMPLOYEES_CREATE,
+    PERMISSIONS.EMPLOYEES_EDIT,
+    PERMISSIONS.EMPLOYEES_ARCHIVE,
+    PERMISSIONS.ATTENDANCE_VIEW,
+    PERMISSIONS.ATTENDANCE_CREATE,
+    PERMISSIONS.ATTENDANCE_EDIT,
+    PERMISSIONS.LOANS_VIEW,
+    PERMISSIONS.LOANS_CREATE,
+    PERMISSIONS.LOANS_APPROVE,
+    PERMISSIONS.LOANS_PAYMENT_CREATE,
+    PERMISSIONS.ASSETS_VIEW,
+    PERMISSIONS.ASSETS_CREATE,
+    PERMISSIONS.ASSETS_EDIT,
+    PERMISSIONS.ASSETS_ARCHIVE,
+    PERMISSIONS.OPERATIONS_VIEW,
+    PERMISSIONS.OPERATIONS_CREATE,
+    PERMISSIONS.OPERATIONS_EDIT,
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORTS_EXPORT,
+    PERMISSIONS.BUSINESS_VIEW,
+    PERMISSIONS.USERS_VIEW,
+    PERMISSIONS.USERS_CREATE,
+    PERMISSIONS.USERS_EDIT,
+    PERMISSIONS.USERS_DISABLE,
+    PERMISSIONS.AUDIT_VIEW,
+    PERMISSIONS.SETTINGS_VIEW,
+    PERMISSIONS.SETTINGS_MANAGE,
+  ],
+  FINANCE: [
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.FINANCE_INCOME_VIEW,
+    PERMISSIONS.FINANCE_INCOME_CREATE,
+    PERMISSIONS.FINANCE_INCOME_EDIT,
+    PERMISSIONS.FINANCE_INCOME_VOID,
+    PERMISSIONS.FINANCE_EXPENSE_VIEW,
+    PERMISSIONS.FINANCE_EXPENSE_CREATE,
+    PERMISSIONS.FINANCE_EXPENSE_EDIT,
+    PERMISSIONS.FINANCE_EXPENSE_VOID,
+    PERMISSIONS.FINANCE_CASHFLOW_VIEW,
+    PERMISSIONS.FINANCE_RECAP_VIEW,
+    PERMISSIONS.FINANCE_EXPORT,
+    PERMISSIONS.EMPLOYEES_VIEW,
+    PERMISSIONS.ATTENDANCE_VIEW,
+    PERMISSIONS.LOANS_VIEW,
+    PERMISSIONS.LOANS_CREATE,
+    PERMISSIONS.LOANS_PAYMENT_CREATE,
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORTS_EXPORT,
+    PERMISSIONS.BUSINESS_VIEW,
+  ],
+  DEV: [
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.AUDIT_VIEW,
+    PERMISSIONS.SETTINGS_VIEW,
+    PERMISSIONS.SETTINGS_MANAGE,
+  ],
+}
+
+export function hasPermission(roleName: string, permission: Permission): boolean {
+  const rolePerms = ROLE_PERMISSIONS[roleName]
+  if (!rolePerms) return false
+  return rolePerms.includes(permission)
+}
+
+export function getRolePermissions(roleName: string): Permission[] {
+  return ROLE_PERMISSIONS[roleName] || []
+}

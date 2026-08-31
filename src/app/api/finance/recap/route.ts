@@ -1,0 +1,123 @@
+import { NextRequest, NextResponse } from "next/server"
+import { auth } from "@/lib/auth"
+import { prisma } from "@/lib/db"
+import { hasPermission } from "@/lib/permissions"
+
+export async function GET(request: NextRequest) {
+  const session = await auth()
+  if (!session?.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const role = (session.user as { role: string }).role
+  if (!hasPermission(role, "finance.recap.view")) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+  }
+
+  const { searchParams } = new URL(request.url)
+  const period = searchParams.get("period") || "daily"
+  const dateStr = searchParams.get("date") || new Date().toISOString().split("T")[0]
+  const businessUnitId = searchParams.get("businessUnitId") || ""
+
+  const date = new Date(dateStr)
+
+  let startDate: Date
+  let endDate: Date
+
+  switch (period) {
+    case "weekly": {
+      const dayOfWeek = date.getDay()
+      startDate = new Date(date)
+      startDate.setDate(date.getDate() - dayOfWeek)
+      endDate = new Date(startDate)
+      endDate.setDate(startDate.getDate() + 6)
+      endDate.setHours(23, 59, 59)
+      break
+    }
+    case "monthly": {
+      startDate = new Date(date.getFullYear(), date.getMonth(), 1)
+      endDate = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59)
+      break
+    }
+    default: {
+      startDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+      endDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59)
+    }
+  }
+
+  const incomeWhere: Record<string, unknown> = {
+    status: "ACTIVE",
+    transactionDate: { gte: startDate, lte: endDate },
+  }
+  const expenseWhere: Record<string, unknown> = {
+    status: "ACTIVE",
+    transactionDate: { gte: startDate, lte: endDate },
+  }
+
+  if (businessUnitId) {
+    incomeWhere.businessUnitId = businessUnitId
+    expenseWhere.businessUnitId = businessUnitId
+  }
+
+  const [incomeResult, expenseResult, incomeByUnit, expenseByUnit] = await Promise.all([
+    prisma.income.aggregate({
+      _sum: { amount: true },
+      _count: true,
+      where: incomeWhere,
+    }),
+    prisma.expense.aggregate({
+      _sum: { amount: true },
+      _count: true,
+      where: expenseWhere,
+    }),
+    prisma.income.groupBy({
+      by: ["businessUnitId"],
+      _sum: { amount: true },
+      where: incomeWhere,
+    }),
+    prisma.expense.groupBy({
+      by: ["businessUnitId"],
+      _sum: { amount: true },
+      where: expenseWhere,
+    }),
+  ])
+
+  const totalIncome = Number(incomeResult._sum.amount || 0)
+  const totalExpense = Number(expenseResult._sum.amount || 0)
+
+  // Get unit names
+  const unitIds = [
+    ...incomeByUnit.map((i) => i.businessUnitId),
+    ...expenseByUnit.map((e) => e.businessUnitId),
+  ]
+  const units = await prisma.businessUnit.findMany({
+    where: { id: { in: [...new Set(unitIds)] } },
+  })
+
+  const breakdownByUnit = units.map((unit) => {
+    const inc = incomeByUnit.find((i) => i.businessUnitId === unit.id)
+    const exp = expenseByUnit.find((e) => e.businessUnitId === unit.id)
+    return {
+      businessUnitId: unit.id,
+      businessUnitName: unit.name,
+      income: Number(inc?._sum.amount || 0),
+      expense: Number(exp?._sum.amount || 0),
+      net: Number(inc?._sum.amount || 0) - Number(exp?._sum.amount || 0),
+    }
+  })
+
+  return NextResponse.json({
+    success: true,
+    data: {
+      period,
+      startDate,
+      endDate,
+      totalIncome,
+      totalExpense,
+      netCashFlow: totalIncome - totalExpense,
+      incomeCount: incomeResult._count,
+      expenseCount: expenseResult._count,
+      breakdownByUnit,
+    },
+  })
+}

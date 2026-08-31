@@ -1,0 +1,48 @@
+import Sidebar from "@/components/layout/sidebar"
+import { getSession } from "@/lib/auth-helpers"
+import { redirect } from "next/navigation"
+
+export default async function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  const session = await getSession()
+
+  if (!session?.user) {
+    redirect("/login")
+  }
+
+  const user = {
+    name: session.user.name || "User",
+    email: session.user.email || "",
+    role: session.user.role || "USER",
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Sidebar user={user} />
+      <main className="ml-64 min-h-screen">
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-10">
+          <div>
+            <h2 className="text-sm font-medium text-slate-500">
+              {new Date().toLocaleDateString("id-ID", {
+                weekday: "long",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </h2>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-sm font-medium text-slate-900">{user.name}</p>
+              <p className="text-xs text-slate-500">{user.role}</p>
+            </div>
+          </div>
+        </header>
+        <div className="p-6">{children}</div>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,98 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { ArrowLeft, Loader2 } from "lucide-react"
+import Link from "next/link"
+
+export default function NewLoanPage() {
+  const router = useRouter()
+  const [error, setError] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [formData, setFormData] = useState({
+    employeeId: "",
+    loanDate: new Date().toISOString().split("T")[0],
+    principalAmount: "",
+    installmentAmount: "",
+    notes: "",
+  })
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError("")
+    setIsSubmitting(true)
+    try {
+      const response = await fetch("/api/employees/loans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          principalAmount: Number(formData.principalAmount),
+          installmentAmount: Number(formData.installmentAmount),
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        setError(result.error || "Gagal menyimpan data")
+        setIsSubmitting(false)
+        return
+      }
+      router.push("/dashboard/employees/loans")
+      router.refresh()
+    } catch {
+      setError("Terjadi kesalahan.")
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div>
+        <Link href="/dashboard/employees/loans" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700 mb-4">
+          <ArrowLeft size={14} /> Kembali
+        </Link>
+        <h1 className="text-2xl font-bold text-slate-900">Tambah Pinjaman</h1>
+      </div>
+
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
+        {error && <div className="mb-4 p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Employee ID <span className="text-red-500">*</span></label>
+              <input type="text" value={formData.employeeId} onChange={(e) => setFormData({ ...formData, employeeId: e.target.value })} required className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="UUID karyawan" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Tanggal Pinjam <span className="text-red-500">*</span></label>
+              <input type="date" value={formData.loanDate} onChange={(e) => setFormData({ ...formData, loanDate: e.target.value })} required className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Jumlah Pokok (Rp) <span className="text-red-500">*</span></label>
+              <input type="number" value={formData.principalAmount} onChange={(e) => setFormData({ ...formData, principalAmount: e.target.value })} required min="1" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Cicilan/Bulan (Rp) <span className="text-red-500">*</span></label>
+              <input type="number" value={formData.installmentAmount} onChange={(e) => setFormData({ ...formData, installmentAmount: e.target.value })} required min="1" className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Catatan</label>
+            <textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} rows={2} className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <button type="submit" disabled={isSubmitting} className="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-2">
+              {isSubmitting && <Loader2 size={14} className="animate-spin" />} Simpan
+            </button>
+            <Link href="/dashboard/employees/loans" className="px-4 py-2 border border-slate-300 text-slate-700 rounded-md text-sm font-medium hover:bg-slate-50">Batal</Link>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

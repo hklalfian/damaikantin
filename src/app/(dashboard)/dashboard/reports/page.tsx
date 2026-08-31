@@ -1,0 +1,126 @@
+"use client"
+
+import { useState } from "react"
+import { FileText, Download, Loader2 } from "lucide-react"
+
+export default function ReportsPage() {
+  const [loading, setLoading] = useState<string | null>(null)
+  const [dateRange, setDateRange] = useState({ start: "", end: "" })
+  const [format, setFormat] = useState<"pdf" | "excel">("pdf")
+
+  const handleExport = async (reportType: string) => {
+    setLoading(reportType)
+    try {
+      const response = await fetch("/api/exports/finance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          format,
+          reportType,
+          startDate: dateRange.start || undefined,
+          endDate: dateRange.end || undefined,
+        }),
+      })
+
+      if (response.ok) {
+        const blob = await response.blob()
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement("a")
+        a.href = url
+        a.download = `DAMAI_KANTIN_${reportType.toUpperCase()}_${new Date().toISOString().split("T")[0]}.${format === "pdf" ? "pdf" : "xlsx"}`
+        a.click()
+        URL.revokeObjectURL(url)
+      }
+    } catch (err) {
+      console.error("Export failed:", err)
+    } finally {
+      setLoading(null)
+    }
+  }
+
+  const reports = [
+    { id: "finance", name: "Laporan Keuangan", description: "Ringkasan pemasukan dan pengeluaran" },
+    { id: "income", name: "Laporan Pemasukan", description: "Detail semua pemasukan" },
+    { id: "expense", name: "Laporan Pengeluaran", description: "Detail semua pengeluaran" },
+    { id: "employees", name: "Laporan Karyawan", description: "Data seluruh karyawan" },
+    { id: "attendance", name: "Laporan Absensi", description: "Rekap absensi karyawan" },
+    { id: "loans", name: "Laporan Pinjaman", description: "Status pinjaman karyawan" },
+    { id: "assets", name: "Laporan Aset", description: "Daftar seluruh aset" },
+  ]
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
+        <p className="text-sm text-slate-500 mt-1">Generate laporan dan export</p>
+      </div>
+
+      {/* Export Settings */}
+      <div className="bg-white rounded-lg border border-slate-200 p-6">
+        <h3 className="text-lg font-semibold text-slate-900 mb-4">Pengaturan Export</h3>
+        <div className="flex items-center gap-4 flex-wrap">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Dari Tanggal</label>
+            <input
+              type="date"
+              value={dateRange.start}
+              onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
+              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Sampai Tanggal</label>
+            <input
+              type="date"
+              value={dateRange.end}
+              onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
+              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Format</label>
+            <select
+              value={format}
+              onChange={(e) => setFormat(e.target.value as "pdf" | "excel")}
+              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            >
+              <option value="pdf">PDF</option>
+              <option value="excel">Excel</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Reports List */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {reports.map((report) => (
+          <div key={report.id} className="bg-white rounded-lg border border-slate-200 p-5">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-3">
+                <div className="bg-slate-100 p-2 rounded-md">
+                  <FileText size={20} className="text-slate-600" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-900">{report.name}</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">{report.description}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => handleExport(report.id)}
+                disabled={loading === report.id}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-md text-xs font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                {loading === report.id ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Download size={12} />
+                )}
+                Export {format.toUpperCase()}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
