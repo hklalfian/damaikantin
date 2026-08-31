@@ -4,6 +4,7 @@ import { Suspense, useState } from "react"
 import { signIn } from "next-auth/react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
+import Image from "next/image"
 
 function LoginForm() {
   const router = useRouter()
@@ -64,11 +65,21 @@ function LoginForm() {
 
         <div className="relative z-10 flex flex-col items-center justify-center w-full px-12">
           {/* Logo */}
-          <div className="w-20 h-20 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center mb-8">
-            <span className="text-3xl font-bold text-white tracking-tight">DK</span>
+          <div className="mb-8">
+            <Image
+              src="/logo.svg"
+              alt="DAMAI KANTIN"
+              width={160}
+              height={84}
+              className="brightness-0 invert"
+              priority
+            />
           </div>
 
-          <h1 className="text-4xl font-bold text-white tracking-tight mb-3">
+          <h1
+            className="text-5xl font-bold text-white tracking-tight mb-3"
+            style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
+          >
             DAMAI KANTIN
           </h1>
           <p className="text-indigo-200 text-lg mb-12">
@@ -107,10 +118,20 @@ function LoginForm() {
         <div className="w-full max-w-md">
           {/* Mobile branding (hidden on lg+) */}
           <div className="text-center mb-8 lg:hidden">
-            <div className="w-14 h-14 rounded-xl bg-indigo-600 flex items-center justify-center mx-auto mb-4">
-              <span className="text-xl font-bold text-white">DK</span>
+            <div className="mx-auto mb-4">
+              <Image
+                src="/logo.svg"
+                alt="DAMAI KANTIN"
+                width={120}
+                height={63}
+                className="mx-auto"
+                priority
+              />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            <h1
+              className="text-3xl font-bold text-slate-900 tracking-tight"
+              style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
+            >
               DAMAI KANTIN
             </h1>
             <p className="text-slate-500 mt-1 text-sm">Sistem Manajemen Bisnis</p>

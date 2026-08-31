@@ -31,6 +31,7 @@ import {
   Sun,
   Moon,
 } from "lucide-react"
+import Image from "next/image"
 import { useState } from "react"
 
 interface NavItem {
@@ -121,11 +122,15 @@ export default function Sidebar({ user }: SidebarProps) {
       {/* Logo */}
       <div className="p-5 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-            <span className="text-base font-bold text-white tracking-tight">DK</span>
-          </div>
+          <Image
+            src="/logo.svg"
+            alt="DK"
+            width={40}
+            height={40}
+            className="rounded-lg"
+          />
           <div>
-            <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
               DAMAI KANTIN
             </h1>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Management System</p>
