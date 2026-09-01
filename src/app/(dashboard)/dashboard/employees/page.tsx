@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions"
 import { Plus, Search } from "lucide-react"
 import Link from "next/link"
 import DeleteEmployeeButton from "@/components/delete-employee-button"
+import RegisterEmployeeAccountButton from "@/components/register-employee-account"
 
 export default async function EmployeesPage({
   searchParams,
@@ -59,6 +60,7 @@ export default async function EmployeesPage({
 
   const totalPages = Math.ceil(total / pageSize)
   const canDelete = hasPermission(role, "employees.archive")
+  const canRegisterAccount = hasPermission(role, "users.create")
 
   const statusColors: Record<string, string> = {
     ACTIVE: "bg-emerald-50 text-emerald-700",
@@ -135,13 +137,13 @@ export default async function EmployeesPage({
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Posisi</th>
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Status</th>
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Bergabung</th>
-                {canDelete && <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Aksi</th>}
+                {(canDelete || canRegisterAccount) && <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Aksi</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {employees.length === 0 ? (
                 <tr>
-                  <td colSpan={canDelete ? 7 : 6} className="px-4 py-12 text-center text-[var(--muted-foreground)]">
+                  <td colSpan={canDelete || canRegisterAccount ? 7 : 6} className="px-4 py-12 text-center text-[var(--muted-foreground)]">
                     Belum ada data karyawan.
                   </td>
                 </tr>
@@ -158,11 +160,20 @@ export default async function EmployeesPage({
                       </span>
                     </td>
                     <td className="px-4 py-3 text-[var(--muted-foreground)]">{formatDate(emp.joinDate)}</td>
-                    {canDelete && (
+                    {(canDelete || canRegisterAccount) && (
                       <td className="px-4 py-3">
-                        {emp.employmentStatus === "ACTIVE" && (
-                          <DeleteEmployeeButton employeeId={emp.id} employeeName={emp.fullName} />
-                        )}
+                        <div className="flex items-center gap-2">
+                          {canRegisterAccount && emp.employmentStatus === "ACTIVE" && (
+                            <RegisterEmployeeAccountButton
+                              employeeId={emp.id}
+                              employeeName={emp.fullName}
+                              employeeCode={emp.employeeCode}
+                            />
+                          )}
+                          {canDelete && emp.employmentStatus === "ACTIVE" && (
+                            <DeleteEmployeeButton employeeId={emp.id} employeeName={emp.fullName} />
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
