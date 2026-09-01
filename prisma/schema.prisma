@@ -109,6 +109,7 @@ model User {
   electricityLogs ElectricityRecord[]
   auditLogs       AuditLog[]
   exportLogs      ExportLog[]
+  notifications   Notification[]
   authoredReports     Report[] @relation("AuthoredReports")
   reviewedReports     Report[] @relation("ReviewedReports")
   businessUnitAssignments UserBusinessUnit[]
@@ -406,6 +407,23 @@ model ExportLog {
   @@index([userId])
 }
 
+model Notification {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String?  @db.Uuid
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String   @db.VarChar(50)
+  title       String   @db.VarChar(255)
+  message     String   @db.Text
+  reportId    String?  @db.Uuid
+  report      Report?  @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
 model Report {
   id              String         @id @default(uuid()) @db.Uuid
   title           String         @db.VarChar(255)
@@ -425,6 +443,7 @@ model Report {
   reviewNotes     String?        @db.Text
 
   attachments     Json?
+  notifications   Notification[]
 
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt

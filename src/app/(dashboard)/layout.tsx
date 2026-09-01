@@ -4,6 +4,7 @@ import { SidebarProvider } from "@/lib/sidebar-context"
 import { getSession } from "@/lib/auth-helpers"
 import { redirect } from "next/navigation"
 import { hasPermission } from "@/lib/permissions"
+import NotificationBell from "@/components/notifications/notification-bell"
 
 export default async function DashboardLayout({
   children,
@@ -44,6 +45,10 @@ export default async function DashboardLayout({
               </h2>
             </div>
             <div className="flex items-center gap-3">
+              {/* Notifications — only for privileged roles */}
+              {(hasPermission(session.user.role, "report.view.all") || hasPermission(session.user.role, "report.review")) && (
+                <NotificationBell />
+              )}
               <div className="text-right">
                 <p className="text-sm font-medium text-[var(--foreground)]">{user.name}</p>
                 <p className="text-xs text-[var(--muted-foreground)]">{user.role}</p>

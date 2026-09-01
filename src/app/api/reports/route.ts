@@ -150,6 +150,37 @@ export async function POST(request: NextRequest) {
       },
     })
 
+    // Create notifications for all privileged roles (Owner, Finance, Dev)
+    // These roles have report.view.all or report.review permission
+    const privilegedUsers = await prisma.user.findMany({
+      where: {
+        status: "ACTIVE",
+        role: {
+          name: { in: ["OWNER", "FINANCE", "DEVELOPER", "DEV"] },
+        },
+      },
+      select: { id: true },
+    })
+
+    // Create one notification per privileged user + one broadcast (userId=null)
+    const notifData = privilegedUsers.map((pu) => ({
+      userId: pu.id,
+      type: "NEW_REPORT",
+      title: `Laporan Baru: ${report.title}`,
+      message: `${report.type} • ${report.priority} • ${report.businessUnit.name}`,
+      reportId: report.id,
+    }))
+    // Also create a broadcast notification
+    notifData.push({
+      userId: null,
+      type: "NEW_REPORT",
+      title: `Laporan Baru: ${report.title}`,
+      message: `${report.type} • ${report.priority} • ${report.businessUnit.name}`,
+      reportId: report.id,
+    } as any)
+
+    await prisma.notification.createMany({ data: notifData })
+
     return NextResponse.json({ success: true, data: report }, { status: 201 })
   } catch (error) {
     console.error("Create report error:", error)
