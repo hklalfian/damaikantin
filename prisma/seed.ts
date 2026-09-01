@@ -204,7 +204,7 @@ async function main() {
   console.log("Role permissions assigned")
 
   // Create demo users - passwords from env or fallback for dev only
-  const defaultPassword = process.env.SEED_PASSWORD || "ChangeMe123!"
+  const defaultPassword = process.env.SEED_PASSWORD || "DamaiKantin@2026!"
   const passwordHash = await bcrypt.hash(defaultPassword, 12)
 
   const owner = await prisma.user.upsert({

@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/auth-helpers"
 import { redirect } from "next/navigation"
-import { createPrismaClient } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import { formatCurrency } from "@/lib/utils"
 import {
   TrendingUp,
@@ -21,8 +21,6 @@ import { RevenueStreams } from "@/components/dashboard/revenue-streams"
 export default async function DashboardPage() {
   const session = await getSession()
   if (!session?.user) redirect("/login")
-
-  const prisma = createPrismaClient()
 
   try {
     const now = new Date()
@@ -102,8 +100,6 @@ export default async function DashboardPage() {
     const businessUnits = await prisma.businessUnit.findMany({
       select: { id: true, name: true, code: true },
     })
-
-    await prisma.$disconnect()
 
     const dailyIncomeTotal = Number(dailyIncome._sum.amount || 0)
     const dailyExpenseTotal = Number(dailyExpense._sum.amount || 0)
@@ -287,7 +283,6 @@ export default async function DashboardPage() {
     )
   } catch (error) {
     console.error("[Dashboard] Error:", error)
-    await prisma.$disconnect().catch(() => {})
 
     return (
       <div className="space-y-6">

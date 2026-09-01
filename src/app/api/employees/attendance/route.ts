@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { getApiUser, getBusinessUnitScopeFilter, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 // GET /api/employees/attendance
 export async function GET(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "attendance.view")) {
+  if (!hasPermission(user.role, "attendance.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -23,7 +22,15 @@ export async function GET(request: NextRequest) {
   const startDate = searchParams.get("startDate") || ""
   const endDate = searchParams.get("endDate") || ""
 
+  // Apply scope filter via employee relation
+  const scopeFilter = getBusinessUnitScopeFilter(user)
   const where: Record<string, unknown> = {}
+
+  // For scoped users, filter by employee's businessUnitId
+  if (user.scopeLevel !== "global") {
+    where.employee = scopeFilter
+  }
+
   if (employeeId) where.employeeId = employeeId
   if (status) where.status = status
   if (startDate || endDate) {
@@ -55,13 +62,12 @@ export async function GET(request: NextRequest) {
 
 // POST /api/employees/attendance
 export async function POST(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "attendance.create")) {
+  if (!hasPermission(user.role, "attendance.create")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -71,6 +77,22 @@ export async function POST(request: NextRequest) {
 
     if (!employeeId || !attendanceDate || !status) {
       return NextResponse.json({ error: "Field wajib tidak lengkap" }, { status: 400 })
+    }
+
+    // Scope validation: verify employee's business unit is within scope
+    const employee = await prisma.employee.findUnique({
+      where: { id: employeeId },
+      select: { businessUnitId: true, fullName: true, employeeCode: true },
+    })
+    if (!employee) {
+      return NextResponse.json({ error: "Karyawan tidak ditemukan" }, { status: 404 })
+    }
+    const scopeFilter = getBusinessUnitScopeFilter(user)
+    if (user.scopeLevel !== "global") {
+      const allowedUnitIds = user.businessUnitIds
+      if (!allowedUnitIds.includes(employee.businessUnitId)) {
+        return NextResponse.json({ error: "Anda tidak memiliki akses ke karyawan ini" }, { status: 403 })
+      }
     }
 
     // Check for duplicate
@@ -90,21 +112,21 @@ export async function POST(request: NextRequest) {
         clockOut: clockOut ? new Date(clockOut) : null,
         status,
         notes: notes || null,
-        createdBy: (session.user as { id: string }).id,
+        createdBy: user.id,
       },
       include: { employee: { select: { fullName: true, employeeCode: true } } },
     })
 
     await prisma.auditLog.create({
       data: {
-        userId: (session.user as { id: string }).id,
+        userId: user.id,
         action: "CREATE",
         module: "attendance",
         recordType: "Attendance",
         recordId: attendance.id,
         newValue: attendance,
-        ipAddress: request.headers.get("x-forwarded-for"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 

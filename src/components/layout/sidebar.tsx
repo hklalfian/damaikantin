@@ -36,6 +36,7 @@ import {
 } from "lucide-react"
 import Image from "next/image"
 import { useState } from "react"
+import { hasPermission, type Permission } from "@/lib/permissions"
 
 interface NavItem {
   label: string
@@ -46,10 +47,11 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard size={18} /> },
+  { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard size={18} />, permission: "dashboard.view" },
   {
     label: "Business",
     icon: <Building2 size={18} />,
+    permission: "business.view",
     children: [
       { label: "Cafe & Dapur", href: "/dashboard/business/cafe-dapur", icon: <Coffee size={18} /> },
       { label: "Market", href: "/dashboard/business/market", icon: <ShoppingBag size={18} /> },
@@ -61,6 +63,7 @@ const navItems: NavItem[] = [
   {
     label: "Finance",
     icon: <DollarSign size={18} />,
+    permission: "finance.income.view",
     children: [
       { label: "Pemasukan", href: "/dashboard/finance/income", icon: <TrendingUp size={18} /> },
       { label: "Pengeluaran", href: "/dashboard/finance/expense", icon: <TrendingUp size={18} className="rotate-180" /> },
@@ -71,25 +74,27 @@ const navItems: NavItem[] = [
   {
     label: "Employees",
     icon: <Users size={18} />,
+    permission: "employees.view",
     children: [
       { label: "Data Karyawan", href: "/dashboard/employees", icon: <Users size={18} /> },
       { label: "Absensi", href: "/dashboard/employees/attendance", icon: <UserCheck size={18} /> },
       { label: "Pinjaman", href: "/dashboard/employees/loans", icon: <CreditCard size={18} /> },
     ],
   },
-  { label: "Assets", href: "/dashboard/assets", icon: <Package size={18} /> },
+  { label: "Assets", href: "/dashboard/assets", icon: <Package size={18} />, permission: "assets.view" },
   {
     label: "Operations",
     icon: <Truck size={18} />,
+    permission: "operations.view",
     children: [
       { label: "Market", href: "/dashboard/operations/market", icon: <ShoppingBag size={18} /> },
       { label: "Cafe", href: "/dashboard/operations/cafe", icon: <Coffee size={18} /> },
     ],
   },
-  { label: "Reports", href: "/dashboard/reports", icon: <FileText size={18} /> },
-  { label: "Users", href: "/dashboard/users", icon: <Shield size={18} /> },
-  { label: "Audit Logs", href: "/dashboard/audit", icon: <Shield size={18} /> },
-  { label: "Settings", href: "/dashboard/settings", icon: <Settings size={18} /> },
+  { label: "Reports", href: "/dashboard/reports", icon: <FileText size={18} />, permission: "reports.view" },
+  { label: "Users", href: "/dashboard/users", icon: <Shield size={18} />, permission: "users.view" },
+  { label: "Audit Logs", href: "/dashboard/audit", icon: <Shield size={18} />, permission: "audit.view" },
+  { label: "Settings", href: "/dashboard/settings", icon: <Settings size={18} />, permission: "settings.view" },
 ]
 
 interface SidebarProps {
@@ -98,6 +103,25 @@ interface SidebarProps {
     email: string
     role: string
   }
+}
+
+// Filter nav items based on user's permissions
+function filterNavByPermission(items: NavItem[], role: string): NavItem[] {
+  return items.filter((item) => {
+    if (!item.permission) return true
+    const allowed = hasPermission(role, item.permission as Permission)
+    if (!allowed) return false
+    // Also filter children if any
+    if (item.children) {
+      item.children = item.children.filter((child) => {
+        if (!child.permission) return true
+        return hasPermission(role, child.permission as Permission)
+      })
+      // If no children remain, hide the parent too
+      if (item.children.length === 0) return false
+    }
+    return true
+  })
 }
 
 export default function Sidebar({ user }: SidebarProps) {
@@ -110,6 +134,9 @@ export default function Sidebar({ user }: SidebarProps) {
     Employees: true,
     Operations: true,
   })
+
+  // Filter nav items by user's permissions
+  const visibleNavItems = user?.role ? filterNavByPermission(navItems, user.role) : navItems
 
   const toggleSection = (label: string) => {
     setOpenSections((prev) => ({ ...prev, [label]: !prev[label] }))
@@ -162,7 +189,7 @@ export default function Sidebar({ user }: SidebarProps) {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
-        {navItems.map((item) => (
+        {visibleNavItems.map((item) => (
           <div key={item.label}>
             {item.children ? (
               <>

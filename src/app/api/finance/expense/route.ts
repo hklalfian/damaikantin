@@ -1,23 +1,27 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { getApiUser, getBusinessUnitScopeFilter, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 import { createExpenseSchema } from "@/modules/finance/finance.validation"
 
 export async function POST(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "finance.expense.create")) {
+  if (!hasPermission(user.role, "finance.expense.create")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   try {
     const body = await request.json()
     const validated = createExpenseSchema.parse(body)
+
+    // Scope validation
+    if (!isBusinessUnitInScope(user, validated.businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+    }
 
     const expense = await prisma.expense.create({
       data: {
@@ -29,21 +33,21 @@ export async function POST(request: NextRequest) {
         paymentMethod: validated.paymentMethod,
         vendor: validated.vendor,
         reference: validated.reference,
-        createdById: (session.user as { id: string }).id,
+        createdById: user.id,
       },
       include: { businessUnit: true },
     })
 
     await prisma.auditLog.create({
       data: {
-        userId: (session.user as { id: string }).id,
+        userId: user.id,
         action: "CREATE",
         module: "finance",
         recordType: "Expense",
         recordId: expense.id,
         newValue: expense,
-        ipAddress: request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 
@@ -58,13 +62,12 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "finance.expense.view")) {
+  if (!hasPermission(user.role, "finance.expense.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -74,7 +77,9 @@ export async function GET(request: NextRequest) {
   const search = searchParams.get("search") || ""
   const businessUnitId = searchParams.get("businessUnitId") || ""
 
-  const where: Record<string, unknown> = { status: "ACTIVE" }
+  // Apply scope filter
+  const scopeFilter = getBusinessUnitScopeFilter(user)
+  const where: Record<string, unknown> = { status: "ACTIVE", ...scopeFilter }
 
   if (search) {
     where.OR = [
@@ -85,6 +90,9 @@ export async function GET(request: NextRequest) {
   }
 
   if (businessUnitId) {
+    if (!isBusinessUnitInScope(user, businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+    }
     where.businessUnitId = businessUnitId
   }
 

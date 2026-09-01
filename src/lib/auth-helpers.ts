@@ -80,7 +80,6 @@ export async function getCurrentUser() {
         },
       },
     })
-    await prisma.$disconnect()
 
     if (!user) return null
 

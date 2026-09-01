@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { getApiUser, getBusinessUnitScopeFilter, isBusinessUnitInScope } from "@/lib/api-auth"
 
 export async function GET(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "finance.recap.view")) {
+  if (!hasPermission(user.role, "finance.recap.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -18,6 +17,9 @@ export async function GET(request: NextRequest) {
   const period = searchParams.get("period") || "daily"
   const dateStr = searchParams.get("date") || new Date().toISOString().split("T")[0]
   const businessUnitId = searchParams.get("businessUnitId") || ""
+
+  // Apply scope filter
+  const scopeFilter = getBusinessUnitScopeFilter(user)
 
   const date = new Date(dateStr)
 
@@ -48,13 +50,18 @@ export async function GET(request: NextRequest) {
   const incomeWhere: Record<string, unknown> = {
     status: "ACTIVE",
     transactionDate: { gte: startDate, lte: endDate },
+    ...scopeFilter,
   }
   const expenseWhere: Record<string, unknown> = {
     status: "ACTIVE",
     transactionDate: { gte: startDate, lte: endDate },
+    ...scopeFilter,
   }
 
   if (businessUnitId) {
+    if (!isBusinessUnitInScope(user, businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+    }
     incomeWhere.businessUnitId = businessUnitId
     expenseWhere.businessUnitId = businessUnitId
   }

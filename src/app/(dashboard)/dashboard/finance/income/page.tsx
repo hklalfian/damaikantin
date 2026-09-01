@@ -114,7 +114,7 @@ export default async function IncomePage({
           <span className="text-sm text-[var(--muted-foreground)]">
             Total: {formatCurrency(income.reduce((sum, i) => sum + Number(i.amount), 0))}
           </span>
-          <span className="text-sm text-[var(--muted-foreground)]">{total}记录</span>
+          <span className="text-sm text-[var(--muted-foreground)]">{total} catatan</span>
         </div>
       </div>
 

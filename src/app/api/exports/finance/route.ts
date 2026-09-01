@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { getApiUser, getBusinessUnitScopeFilter, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 export async function POST(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "finance.export")) {
+  if (!hasPermission(user.role, "finance.export")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -18,14 +17,21 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { format, reportType, startDate, endDate } = body
 
+    // Apply scope filter
+    const scopeFilter = getBusinessUnitScopeFilter(user)
+
     // Build where clause
-    const where: Record<string, unknown> = { status: "ACTIVE" }
+    const where: Record<string, unknown> = { status: "ACTIVE", ...scopeFilter }
     if (startDate || endDate) {
       const dateFilter: Record<string, Date> = {}
       if (startDate) dateFilter.gte = new Date(startDate)
       if (endDate) dateFilter.lte = new Date(endDate)
       where.transactionDate = dateFilter
     }
+
+    // Employee scope filter for employee-based exports
+    const employeeScopeFilter = user.scopeLevel !== "global" ? { employee: scopeFilter } : {}
+    const loanScopeFilter = user.scopeLevel !== "global" ? { employee: scopeFilter } : {}
 
     let data: Array<Record<string, unknown>> = []
     let title = ""
@@ -70,6 +76,7 @@ export async function POST(request: NextRequest) {
       }
       case "employees": {
         const records = await prisma.employee.findMany({
+          where: scopeFilter,
           include: { businessUnit: true },
           orderBy: { fullName: "asc" },
         })
@@ -85,6 +92,7 @@ export async function POST(request: NextRequest) {
       }
       case "attendance": {
         const records = await prisma.attendance.findMany({
+          where: employeeScopeFilter,
           include: { employee: { select: { fullName: true, employeeCode: true } } },
           orderBy: { attendanceDate: "desc" },
           take: 500,
@@ -102,6 +110,7 @@ export async function POST(request: NextRequest) {
       }
       case "loans": {
         const records = await prisma.employeeLoan.findMany({
+          where: loanScopeFilter,
           include: { employee: { select: { fullName: true, employeeCode: true } } },
           orderBy: { createdAt: "desc" },
         })
@@ -118,6 +127,7 @@ export async function POST(request: NextRequest) {
       }
       case "assets": {
         const records = await prisma.asset.findMany({
+          where: scopeFilter,
           include: { businessUnit: true },
           orderBy: { createdAt: "desc" },
         })
@@ -141,7 +151,7 @@ export async function POST(request: NextRequest) {
     // Log the export
     await prisma.exportLog.create({
       data: {
-        userId: (session.user as { id: string }).id,
+        userId: user.id,
         module: reportType,
         format: format.toUpperCase(),
         filters: { startDate, endDate, reportType },
@@ -151,13 +161,13 @@ export async function POST(request: NextRequest) {
     // Create audit log
     await prisma.auditLog.create({
       data: {
-        userId: (session.user as { id: string }).id,
+        userId: user.id,
         action: "EXPORT",
         module: reportType,
         recordType: "Export",
         newValue: { format, reportType, recordCount: data.length },
-        ipAddress: request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 
@@ -180,7 +190,7 @@ export async function POST(request: NextRequest) {
         const headerRow = sheet.addRow(headers)
         headerRow.font = { bold: true }
         headerRow.eachCell((cell) => {
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "4F46E5" } }
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "013434" } }
           cell.font = { color: { argb: "FFFFFF" }, bold: true }
         })
 
@@ -203,52 +213,88 @@ export async function POST(request: NextRequest) {
         },
       })
     } else {
-      // Generate PDF using simple HTML-based approach
+      // Generate a print-ready HTML page that auto-triggers the browser print dialog.
+      // The browser's "Save as PDF" option in the print dialog produces a real PDF.
       const totalAmount = data.reduce((sum, row) => sum + (Number(row.jumlah) || Number(row.nilai) || 0), 0)
+      const monetaryKeys = new Set(["jumlah", "nilai", "pokok", "cicilan", "sisa"])
+      const idr = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 })
 
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <style>
-            body { font-family: Arial, sans-serif; margin: 20px; }
-            h1 { color: #4F46E5; font-size: 18px; }
-            h2 { color: #333; font-size: 14px; margin-bottom: 20px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; font-size: 12px; }
-            th { background-color: #4F46E5; color: white; }
-            tr:nth-child(even) { background-color: #f9f9f9; }
-            .total { font-weight: bold; margin-top: 20px; }
-            .footer { margin-top: 30px; font-size: 10px; color: #666; text-align: center; }
-          </style>
-        </head>
-        <body>
-          <h1>DAMAI KANTIN</h1>
-          <h2>${title}</h2>
-          <p>Tanggal: ${new Date().toLocaleDateString("id-ID")}</p>
-          ${data.length > 0 ? `
-          <table>
-            <thead>
-              <tr>${Object.keys(data[0]).map((key) => `<th>${key}</th>`).join("")}</tr>
-            </thead>
-            <tbody>
-              ${data.map((row) => `<tr>${Object.values(row).map((val) => `<td>${val || "-"}</td>`).join("")}</tr>`).join("")}
-            </tbody>
-          </table>
-          ` : "<p>Tidak ada data.</p>"}
-          <p class="total">Total Record: ${data.length}</p>
-          <div class="footer">
-            <p>DAMAI KANTIN — Sistem Manajemen Bisnis</p>
-            <p>Generated: ${new Date().toLocaleString("id-ID")}</p>
-          </div>
-        </body>
-        </html>
-      `
+      // Build table HTML using string concatenation to avoid template literal nesting issues
+      let tableHtml: string
+      if (data.length > 0) {
+        const headers = Object.keys(data[0])
+        const headerRow = headers.map((h) => "<th>" + h + "</th>").join("")
+        const bodyRows = data.map((row) => {
+          const cells = Object.values(row).map((val, idx) => {
+            const key = Object.keys(data[0])[idx]
+            if (monetaryKeys.has(key) && typeof val === "number") {
+              return '<td style="text-align:right;">' + idr.format(val) + "</td>"
+            }
+            if (val instanceof Date || (typeof val === "string" && /^\d{4}-\d{2}-\d{2}/.test(val))) {
+              return "<td>" + new Date(val).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) + "</td>"
+            }
+            return "<td>" + (val || "-") + "</td>"
+          }).join("")
+          return "<tr>" + cells + "</tr>"
+        }).join("")
+        tableHtml = "<table><thead><tr>" + headerRow + "</tr></thead><tbody>" + bodyRows + "</tbody></table>"
+      } else {
+        tableHtml = '<p style="text-align:center;padding:40px;color:#999;">Tidak ada data untuk periode ini.</p>'
+      }
+
+      const periodInfo = startDate
+        ? " | Periode: " + new Date(startDate).toLocaleDateString("id-ID") +
+          (endDate ? " s/d " + new Date(endDate).toLocaleDateString("id-ID") : "")
+        : ""
+
+      const totalHtml = totalAmount > 0
+        ? '<p class="total-amount">Total: ' + idr.format(totalAmount) + "</p>"
+        : ""
+
+      const html = [
+        "<!DOCTYPE html>",
+        '<html lang="id"><head><meta charset="UTF-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+        "<title>DAMAI KANTIN \u2014 " + title + "</title>",
+        "<style>",
+        "* { margin: 0; padding: 0; box-sizing: border-box; }",
+        "body { font-family: 'Segoe UI', Arial, sans-serif; margin: 30px; color: #072122; }",
+        ".header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid #013434; padding-bottom: 15px; }",
+        ".header h1 { font-size: 24px; color: #013434; font-weight: bold; }",
+        ".header h2 { font-size: 16px; color: #072122; margin-top: 5px; }",
+        ".header .meta { font-size: 12px; color: #666; margin-top: 8px; }",
+        "table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 11px; }",
+        "th { background-color: #013434; color: #ffffff; padding: 10px 8px; text-align: left; font-weight: 600; }",
+        "td { border: 1px solid #ddd; padding: 8px; }",
+        "tr:nth-child(even) { background-color: #eadfc7; }",
+        ".total-section { margin-top: 20px; text-align: right; }",
+        ".total-section p { font-size: 13px; margin-top: 5px; }",
+        ".total-amount { font-size: 16px; font-weight: bold; color: #013434; }",
+        ".footer { margin-top: 40px; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 15px; }",
+        "@media print { body { margin: 10px; } table { font-size: 9px; } th, td { padding: 4px; } }",
+        "</style></head><body>",
+        '<div class="header">',
+        "<h1>DAMAI KANTIN</h1>",
+        "<h2>" + title + "</h2>",
+        '<p class="meta">Tanggal Cetak: ' + new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" }) + periodInfo + "</p>",
+        "</div>",
+        tableHtml,
+        '<div class="total-section">',
+        "<p>Total Record: " + data.length + "</p>",
+        totalHtml,
+        "</div>",
+        '<div class="footer">',
+        "<p>DAMAI KANTIN \u2014 Sistem Manajemen Bisnis</p>",
+        "<p>Dicetak pada: " + new Date().toLocaleString("id-ID") + " | Oleh: " + user.name + "</p>",
+        "</div>",
+        "<script>window.onload = function() { setTimeout(function() { window.print(); }, 300); };</script>",
+        "</body></html>",
+      ].join("\n")
 
       return new NextResponse(html, {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
-          "Content-Disposition": `attachment; filename="DAMAI_KANTIN_${reportType.toUpperCase()}.html"`,
+          "Content-Disposition": 'inline; filename="DAMAI_KANTIN_' + reportType.toUpperCase() + '.html"',
         },
       })
     }

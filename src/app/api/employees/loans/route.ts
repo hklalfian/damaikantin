@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { canViewAllFinancialData, filterLoanForPrivacy } from "@/lib/scope"
+import { getApiUser, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 // GET /api/employees/loans — row-level: employee sees only own, privileged roles see all
 export async function GET(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-
-  const user = session.user as { id: string; role: string }
 
   // Must have loans.view or attendance.view (crew has attendance.view)
   const canViewLoans = hasPermission(user.role, "loans.view")
@@ -81,12 +79,10 @@ export async function GET(request: NextRequest) {
 
 // POST /api/employees/loans — only privileged roles can create loans
 export async function POST(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-
-  const user = session.user as { id: string; role: string }
 
   if (!hasPermission(user.role, "loans.create")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -132,8 +128,8 @@ export async function POST(request: NextRequest) {
         recordType: "EmployeeLoan",
         recordId: loan.id,
         newValue: loan,
-        ipAddress: request.headers.get("x-forwarded-for"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 

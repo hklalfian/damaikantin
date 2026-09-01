@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { getApiUser, getBusinessUnitScopeFilter, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 // GET /api/assets
 export async function GET(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "assets.view")) {
+  if (!hasPermission(user.role, "assets.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -23,7 +22,9 @@ export async function GET(request: NextRequest) {
   const status = searchParams.get("status") || ""
   const category = searchParams.get("category") || ""
 
-  const where: Record<string, unknown> = {}
+  // Apply scope filter
+  const scopeFilter = getBusinessUnitScopeFilter(user)
+  const where: Record<string, unknown> = { ...scopeFilter }
   if (search) {
     where.OR = [
       { name: { contains: search, mode: "insensitive" } },
@@ -31,7 +32,12 @@ export async function GET(request: NextRequest) {
       { category: { contains: search, mode: "insensitive" } },
     ]
   }
-  if (businessUnitId) where.businessUnitId = businessUnitId
+  if (businessUnitId) {
+    if (!isBusinessUnitInScope(user, businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+    }
+    where.businessUnitId = businessUnitId
+  }
   if (status) where.status = status
   if (category) where.category = category
 
@@ -54,13 +60,12 @@ export async function GET(request: NextRequest) {
 
 // POST /api/assets
 export async function POST(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "assets.create")) {
+  if (!hasPermission(user.role, "assets.create")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -70,6 +75,11 @@ export async function POST(request: NextRequest) {
 
     if (!assetCode || !name || !category || !businessUnitId) {
       return NextResponse.json({ error: "Field wajib tidak lengkap" }, { status: 400 })
+    }
+
+    // Scope validation
+    if (!isBusinessUnitInScope(user, businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
     }
 
     const existing = await prisma.asset.findUnique({ where: { assetCode } })
@@ -95,14 +105,14 @@ export async function POST(request: NextRequest) {
 
     await prisma.auditLog.create({
       data: {
-        userId: (session.user as { id: string }).id,
+        userId: user.id,
         action: "CREATE",
         module: "assets",
         recordType: "Asset",
         recordId: asset.id,
         newValue: asset,
-        ipAddress: request.headers.get("x-forwarded-for"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 

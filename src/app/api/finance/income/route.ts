@@ -1,23 +1,27 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { getApiUser, getBusinessUnitScopeFilter, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 import { createIncomeSchema } from "@/modules/finance/finance.validation"
 
 export async function POST(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "finance.income.create")) {
+  if (!hasPermission(user.role, "finance.income.create")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   try {
     const body = await request.json()
     const validated = createIncomeSchema.parse(body)
+
+    // Scope validation: non-global users can only create income for their assigned business units
+    if (!isBusinessUnitInScope(user, validated.businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+    }
 
     const income = await prisma.income.create({
       data: {
@@ -28,7 +32,7 @@ export async function POST(request: NextRequest) {
         amount: validated.amount,
         paymentMethod: validated.paymentMethod,
         reference: validated.reference,
-        createdById: (session.user as { id: string }).id,
+        createdById: user.id,
       },
       include: { businessUnit: true },
     })
@@ -36,14 +40,14 @@ export async function POST(request: NextRequest) {
     // Create audit log
     await prisma.auditLog.create({
       data: {
-        userId: (session.user as { id: string }).id,
+        userId: user.id,
         action: "CREATE",
         module: "finance",
         recordType: "Income",
         recordId: income.id,
         newValue: income,
-        ipAddress: request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 
@@ -58,13 +62,12 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "finance.income.view")) {
+  if (!hasPermission(user.role, "finance.income.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -74,7 +77,9 @@ export async function GET(request: NextRequest) {
   const search = searchParams.get("search") || ""
   const businessUnitId = searchParams.get("businessUnitId") || ""
 
-  const where: Record<string, unknown> = { status: "ACTIVE" }
+  // Apply scope filter — scoped users only see their business units' data
+  const scopeFilter = getBusinessUnitScopeFilter(user)
+  const where: Record<string, unknown> = { status: "ACTIVE", ...scopeFilter }
 
   if (search) {
     where.OR = [
@@ -84,7 +89,11 @@ export async function GET(request: NextRequest) {
     ]
   }
 
+  // If a specific businessUnitId is requested, verify it's within scope
   if (businessUnitId) {
+    if (!isBusinessUnitInScope(user, businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+    }
     where.businessUnitId = businessUnitId
   }
 

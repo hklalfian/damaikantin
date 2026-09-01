@@ -32,6 +32,13 @@ export default async function AuditPage({
     prisma.auditLog.count(),
   ])
 
+  // Also fetch filter options
+  const modules = await prisma.auditLog.findMany({
+    distinct: ["module"],
+    select: { module: true },
+    orderBy: { module: "asc" },
+  })
+
   const totalPages = Math.ceil(total / pageSize)
 
   const actionColors: Record<string, string> = {
@@ -40,8 +47,11 @@ export default async function AuditPage({
     DELETE: "bg-red-50 text-red-700",
     VOID: "bg-amber-50 text-amber-700",
     LOGIN: "bg-[#eadfc7]/40 text-[#013434]",
+    LOGIN_FAILED: "bg-red-50 text-red-700",
+    LOGIN_RATE_LIMITED: "bg-red-100 text-red-900",
     LOGOUT: "bg-[var(--muted)] text-[var(--muted-foreground)]",
     EXPORT: "bg-purple-50 text-purple-700",
+    APPROVE: "bg-blue-50 text-blue-700",
   }
 
   return (
@@ -61,13 +71,14 @@ export default async function AuditPage({
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Aksi</th>
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Modul</th>
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Tipe Record</th>
-                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Record ID</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Detail</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">IP Address</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center text-[var(--muted-foreground)]">
+                  <td colSpan={7} className="px-4 py-12 text-center text-[var(--muted-foreground)]">
                     Belum ada audit log.
                   </td>
                 </tr>
@@ -76,7 +87,10 @@ export default async function AuditPage({
                   <tr key={log.id} className="hover:bg-[var(--muted)]">
                     <td className="px-4 py-3 text-[var(--foreground)] text-xs">{formatDateTime(log.createdAt)}</td>
                     <td className="px-4 py-3">
-                      <span className="font-medium text-[var(--foreground)]">{log.user.name}</span>
+                      <span className="font-medium text-[var(--foreground)]">{log.user?.name || "Unknown"}</span>
+                      {log.user?.email && (
+                        <span className="block text-xs text-[var(--muted-foreground)]">{log.user.email}</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${actionColors[log.action] || "bg-[var(--muted)] text-[var(--muted-foreground)]"}`}>
@@ -85,7 +99,10 @@ export default async function AuditPage({
                     </td>
                     <td className="px-4 py-3 text-[var(--foreground)]">{log.module}</td>
                     <td className="px-4 py-3 text-[var(--foreground)]">{log.recordType || "-"}</td>
-                    <td className="px-4 py-3 text-xs font-mono text-[var(--muted-foreground)]">{log.recordId ? log.recordId.substring(0, 8) + "..." : "-"}</td>
+                    <td className="px-4 py-3 text-xs text-[var(--muted-foreground)] max-w-[300px] truncate">
+                      {log.newValue ? JSON.stringify(log.newValue).substring(0, 120) : "-"}
+                    </td>
+                    <td className="px-4 py-3 text-xs font-mono text-[var(--muted-foreground)]">{log.ipAddress || "-"}</td>
                   </tr>
                 ))
               )}

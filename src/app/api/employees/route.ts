@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { canViewAllFinancialData, filterEmployeeForPrivacy } from "@/lib/scope"
+import { getApiUser, getBusinessUnitScopeFilter, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 // GET /api/employees — salary/bonus masked for non-privileged roles
 export async function GET(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const user = session.user as { id: string; role: string }
   if (!hasPermission(user.role, "employees.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
@@ -30,7 +29,9 @@ export async function GET(request: NextRequest) {
   const businessUnitId = searchParams.get("businessUnitId") || ""
   const employmentStatus = searchParams.get("employmentStatus") || ""
 
-  const where: Record<string, unknown> = {}
+  // Apply scope filter — scoped users only see their business units' employees
+  const scopeFilter = getBusinessUnitScopeFilter(user)
+  const where: Record<string, unknown> = { ...scopeFilter }
   if (search) {
     where.OR = [
       { fullName: { contains: search, mode: "insensitive" } },
@@ -38,7 +39,12 @@ export async function GET(request: NextRequest) {
       { position: { contains: search, mode: "insensitive" } },
     ]
   }
-  if (businessUnitId) where.businessUnitId = businessUnitId
+  if (businessUnitId) {
+    if (!isBusinessUnitInScope(user, businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+    }
+    where.businessUnitId = businessUnitId
+  }
   if (employmentStatus) where.employmentStatus = employmentStatus
 
   const [items, total] = await Promise.all([
@@ -65,12 +71,11 @@ export async function GET(request: NextRequest) {
 
 // POST /api/employees
 export async function POST(request: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const user = session.user as { id: string; role: string }
   if (!hasPermission(user.role, "employees.create")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
@@ -81,6 +86,11 @@ export async function POST(request: NextRequest) {
 
     if (!employeeCode || !fullName || !joinDate || !businessUnitId || !position) {
       return NextResponse.json({ error: "Field wajib tidak lengkap" }, { status: 400 })
+    }
+
+    // Scope validation: verify business unit is within user's scope
+    if (!isBusinessUnitInScope(user, businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
     }
 
     const existing = await prisma.employee.findUnique({ where: { employeeCode } })
@@ -130,8 +140,8 @@ export async function POST(request: NextRequest) {
         recordType: "Employee",
         recordId: employee.id,
         newValue: employee,
-        ipAddress: request.headers.get("x-forwarded-for"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 

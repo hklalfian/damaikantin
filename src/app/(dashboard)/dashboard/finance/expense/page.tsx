@@ -112,7 +112,7 @@ export default async function ExpensePage({
           <span className="text-sm text-[var(--muted-foreground)]">
             Total: {formatCurrency(expenses.reduce((sum, e) => sum + Number(e.amount), 0))}
           </span>
-          <span className="text-sm text-[var(--muted-foreground)]">{total}记录</span>
+          <span className="text-sm text-[var(--muted-foreground)]">{total} catatan</span>
         </div>
       </div>
 
