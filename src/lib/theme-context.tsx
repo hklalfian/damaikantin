@@ -19,18 +19,24 @@ export function useTheme() {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  // Initialize from what the inline script already set (dark class on <html>)
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof document !== "undefined" && document.documentElement.classList.contains("dark")) {
-      return "dark"
-    }
-    return "light"
-  })
+  const [theme, setTheme] = useState<Theme>("light")
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
+    // Read saved preference or system preference on mount
+    const saved = localStorage.getItem("theme") as Theme | null
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+    const initial = saved || (prefersDark ? "dark" : "light")
+    setTheme(initial)
+    document.documentElement.classList.toggle("dark", initial === "dark")
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (!mounted) return
     document.documentElement.classList.toggle("dark", theme === "dark")
     localStorage.setItem("theme", theme)
-  }, [theme])
+  }, [theme, mounted])
 
   const toggleTheme = () => setTheme((prev) => (prev === "light" ? "dark" : "light"))
 
