@@ -51,38 +51,38 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
-        <p className="text-sm text-slate-500 mt-1">Generate laporan dan export</p>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">Reports</h1>
+        <p className="text-sm text-[var(--muted-foreground)] mt-1">Generate laporan dan export</p>
       </div>
 
       {/* Export Settings */}
-      <div className="bg-white rounded-lg border border-slate-200 p-6">
-        <h3 className="text-lg font-semibold text-slate-900 mb-4">Pengaturan Export</h3>
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
+        <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">Pengaturan Export</h3>
         <div className="flex items-center gap-4 flex-wrap">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Dari Tanggal</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Dari Tanggal</label>
             <input
               type="date"
               value={dateRange.start}
               onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
-              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Sampai Tanggal</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Sampai Tanggal</label>
             <input
               type="date"
               value={dateRange.end}
               onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
-              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Format</label>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Format</label>
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as "pdf" | "excel")}
-              className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             >
               <option value="pdf">PDF</option>
               <option value="excel">Excel</option>
@@ -94,15 +94,15 @@ export default function ReportsPage() {
       {/* Reports List */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {reports.map((report) => (
-          <div key={report.id} className="bg-white rounded-lg border border-slate-200 p-5">
+          <div key={report.id} className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
             <div className="flex items-start justify-between">
               <div className="flex items-start gap-3">
-                <div className="bg-slate-100 p-2 rounded-md">
-                  <FileText size={20} className="text-slate-600" />
+                <div className="bg-[var(--muted)] p-2 rounded-md">
+                  <FileText size={20} className="text-[var(--muted-foreground)]" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-slate-900">{report.name}</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">{report.description}</p>
+                  <h4 className="text-sm font-semibold text-[var(--foreground)]">{report.name}</h4>
+                  <p className="text-xs text-[var(--muted-foreground)] mt-0.5">{report.description}</p>
                 </div>
               </div>
               <button

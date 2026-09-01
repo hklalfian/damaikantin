@@ -47,12 +47,12 @@ export default function RecapPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Rekap</h1>
-        <p className="text-sm text-slate-500 mt-1">Rekapitulasi keuangan</p>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">Rekap</h1>
+        <p className="text-sm text-[var(--muted-foreground)] mt-1">Rekapitulasi keuangan</p>
       </div>
 
       {/* Controls */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-4">
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex gap-2">
             {(["daily", "weekly", "monthly"] as const).map((p) => (
@@ -62,7 +62,7 @@ export default function RecapPage() {
                 className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
                   period === p
                     ? "bg-[#013434] text-white"
-                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    : "bg-[var(--muted)] text-[var(--foreground)] hover:bg-[var(--muted)]"
                 }`}
               >
                 {p === "daily" ? "Harian" : p === "weekly" ? "Mingguan" : "Bulanan"}
@@ -73,23 +73,23 @@ export default function RecapPage() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+            className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           />
         </div>
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-lg border border-slate-200 p-12 text-center">
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-12 text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#013434] mx-auto" />
-          <p className="text-sm text-slate-500 mt-4">Memuat data...</p>
+          <p className="text-sm text-[var(--muted-foreground)] mt-4">Memuat data...</p>
         </div>
       ) : data ? (
         <>
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white rounded-lg border border-slate-200 p-5">
+            <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-slate-500">Total Pemasukan</span>
+                <span className="text-sm text-[var(--muted-foreground)]">Total Pemasukan</span>
                 <div className="bg-emerald-50 text-emerald-600 p-2 rounded-md">
                   <TrendingUp size={20} />
                 </div>
@@ -97,12 +97,12 @@ export default function RecapPage() {
               <p className="text-2xl font-bold text-emerald-600">
                 {formatCurrency(data.totalIncome)}
               </p>
-              <p className="text-xs text-slate-500 mt-1">{data.incomeCount} transaksi</p>
+              <p className="text-xs text-[var(--muted-foreground)] mt-1">{data.incomeCount} transaksi</p>
             </div>
 
-            <div className="bg-white rounded-lg border border-slate-200 p-5">
+            <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-slate-500">Total Pengeluaran</span>
+                <span className="text-sm text-[var(--muted-foreground)]">Total Pengeluaran</span>
                 <div className="bg-red-50 text-red-600 p-2 rounded-md">
                   <TrendingDown size={20} />
                 </div>
@@ -110,12 +110,12 @@ export default function RecapPage() {
               <p className="text-2xl font-bold text-red-600">
                 {formatCurrency(data.totalExpense)}
               </p>
-              <p className="text-xs text-slate-500 mt-1">{data.expenseCount} transaksi</p>
+              <p className="text-xs text-[var(--muted-foreground)] mt-1">{data.expenseCount} transaksi</p>
             </div>
 
-            <div className="bg-white rounded-lg border border-slate-200 p-5">
+            <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-slate-500">Net Cash Flow</span>
+                <span className="text-sm text-[var(--muted-foreground)]">Net Cash Flow</span>
                 <div className={`${data.netCashFlow >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"} p-2 rounded-md`}>
                   <Wallet size={20} />
                 </div>
@@ -128,24 +128,24 @@ export default function RecapPage() {
 
           {/* Breakdown by Unit */}
           {data.breakdownByUnit && data.breakdownByUnit.length > 0 && (
-            <div className="bg-white rounded-lg border border-slate-200 p-6">
-              <h3 className="text-lg font-semibold text-slate-900 mb-4">
+            <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
+              <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
                 Breakdown per Business Unit
               </h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="px-4 py-3 text-left font-medium text-slate-600">Business Unit</th>
-                      <th className="px-4 py-3 text-right font-medium text-slate-600">Pemasukan</th>
-                      <th className="px-4 py-3 text-right font-medium text-slate-600">Pengeluaran</th>
-                      <th className="px-4 py-3 text-right font-medium text-slate-600">Net</th>
+                    <tr className="bg-[var(--muted)] border-b border-[var(--border)]">
+                      <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Business Unit</th>
+                      <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Pemasukan</th>
+                      <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Pengeluaran</th>
+                      <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Net</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[var(--border)]">
                     {data.breakdownByUnit.map((unit) => (
-                      <tr key={unit.businessUnitName} className="hover:bg-slate-50">
-                        <td className="px-4 py-3 font-medium text-slate-900">
+                      <tr key={unit.businessUnitName} className="hover:bg-[var(--muted)]">
+                        <td className="px-4 py-3 font-medium text-[var(--foreground)]">
                           {unit.businessUnitName}
                         </td>
                         <td className="px-4 py-3 text-right text-emerald-600">
@@ -166,9 +166,9 @@ export default function RecapPage() {
           )}
         </>
       ) : (
-        <div className="bg-white rounded-lg border border-slate-200 p-12 text-center">
-          <Calendar size={40} className="text-slate-300 mx-auto mb-4" />
-          <p className="text-slate-500">Tidak ada data untuk periode ini.</p>
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-12 text-center">
+          <Calendar size={40} className="text-[var(--muted-foreground)] mx-auto mb-4" />
+          <p className="text-[var(--muted-foreground)]">Tidak ada data untuk periode ini.</p>
         </div>
       )}
     </div>

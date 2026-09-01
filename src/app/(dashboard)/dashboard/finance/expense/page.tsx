@@ -57,8 +57,8 @@ export default async function ExpensePage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Pengeluaran</h1>
-          <p className="text-sm text-slate-500 mt-1">Kelola data pengeluaran bisnis</p>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">Pengeluaran</h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">Kelola data pengeluaran bisnis</p>
         </div>
         {hasPermission(role, "finance.expense.create") && (
           <Link
@@ -72,22 +72,22 @@ export default async function ExpensePage({
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-4">
         <form className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-            <Search size={16} className="text-slate-400" />
+            <Search size={16} className="text-[var(--muted-foreground)]" />
             <input
               type="text"
               name="search"
               defaultValue={search}
               placeholder="Cari deskripsi, vendor, kategori..."
-              className="flex-1 px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              className="flex-1 px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             />
           </div>
           <select
             name="businessUnitId"
             defaultValue={businessUnitId}
-            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+            className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           >
             <option value="">Semua Business Unit</option>
             {businessUnits.map((unit) => (
@@ -98,7 +98,7 @@ export default async function ExpensePage({
           </select>
           <button
             type="submit"
-            className="px-4 py-1.5 bg-slate-100 text-slate-700 rounded-md text-sm font-medium hover:bg-slate-200 transition-colors"
+            className="px-4 py-1.5 bg-[var(--muted)] text-[var(--foreground)] rounded-md text-sm font-medium hover:bg-[var(--muted)] transition-colors"
           >
             <Filter size={16} className="inline mr-1" />
             Filter
@@ -107,54 +107,54 @@ export default async function ExpensePage({
       </div>
 
       {/* Summary */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-4">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-[var(--muted-foreground)]">
             Total: {formatCurrency(expenses.reduce((sum, e) => sum + Number(e.amount), 0))}
           </span>
-          <span className="text-sm text-slate-500">{total}记录</span>
+          <span className="text-sm text-[var(--muted-foreground)]">{total}记录</span>
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Tanggal</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Business Unit</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Kategori</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Vendor</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Deskripsi</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Metode</th>
-                <th className="px-4 py-3 text-right font-medium text-slate-600">Jumlah</th>
+              <tr className="bg-[var(--muted)] border-b border-[var(--border)]">
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Tanggal</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Business Unit</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Kategori</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Vendor</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Deskripsi</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Metode</th>
+                <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Jumlah</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border)]">
               {expenses.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-12 text-center text-[var(--muted-foreground)]">
                     Belum ada data pengeluaran.
                   </td>
                 </tr>
               ) : (
                 expenses.map((record) => (
-                  <tr key={record.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 text-slate-900">
+                  <tr key={record.id} className="hover:bg-[var(--muted)]">
+                    <td className="px-4 py-3 text-[var(--foreground)]">
                       {formatDate(record.transactionDate)}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{record.businessUnit.name}</td>
+                    <td className="px-4 py-3 text-[var(--foreground)]">{record.businessUnit.name}</td>
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">
                         {record.category}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{record.vendor || "-"}</td>
-                    <td className="px-4 py-3 text-slate-700 max-w-[200px] truncate">
+                    <td className="px-4 py-3 text-[var(--foreground)]">{record.vendor || "-"}</td>
+                    <td className="px-4 py-3 text-[var(--foreground)] max-w-[200px] truncate">
                       {record.description || "-"}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{record.paymentMethod}</td>
+                    <td className="px-4 py-3 text-[var(--foreground)]">{record.paymentMethod}</td>
                     <td className="px-4 py-3 text-right font-medium text-red-600">
                       {formatCurrency(Number(record.amount))}
                     </td>
@@ -166,15 +166,15 @@ export default async function ExpensePage({
         </div>
 
         {totalPages > 1 && (
-          <div className="px-4 py-3 border-t border-slate-200 flex items-center justify-between">
-            <span className="text-sm text-slate-500">
+          <div className="px-4 py-3 border-t border-[var(--border)] flex items-center justify-between">
+            <span className="text-sm text-[var(--muted-foreground)]">
               Halaman {page} dari {totalPages}
             </span>
             <div className="flex gap-2">
               {page > 1 && (
                 <Link
                   href={`/dashboard/finance/expense?page=${page - 1}${search ? `&search=${search}` : ""}${businessUnitId ? `&businessUnitId=${businessUnitId}` : ""}`}
-                  className="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-50"
+                  className="px-3 py-1 text-sm border border-[var(--border)] rounded-md hover:bg-[var(--muted)]"
                 >
                   Sebelumnya
                 </Link>
@@ -182,7 +182,7 @@ export default async function ExpensePage({
               {page < totalPages && (
                 <Link
                   href={`/dashboard/finance/expense?page=${page + 1}${search ? `&search=${search}` : ""}${businessUnitId ? `&businessUnitId=${businessUnitId}` : ""}`}
-                  className="px-3 py-1 text-sm border border-slate-300 rounded-md hover:bg-slate-50"
+                  className="px-3 py-1 text-sm border border-[var(--border)] rounded-md hover:bg-[var(--muted)]"
                 >
                   Selanjutnya
                 </Link>

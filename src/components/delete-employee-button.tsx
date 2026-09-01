@@ -46,7 +46,7 @@ export default function DeleteEmployeeButton({ employeeId, employeeName }: Delet
         </button>
         <button
           onClick={() => setShowConfirm(false)}
-          className="px-2 py-1 text-xs bg-slate-200 text-slate-700 rounded hover:bg-slate-300"
+          className="px-2 py-1 text-xs bg-[var(--muted)] text-[var(--foreground)] rounded hover:bg-[var(--muted)]"
         >
           Batal
         </button>
@@ -57,7 +57,7 @@ export default function DeleteEmployeeButton({ employeeId, employeeName }: Delet
   return (
     <button
       onClick={() => setShowConfirm(true)}
-      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+      className="p-1.5 text-[var(--muted-foreground)] hover:text-red-600 hover:bg-red-50 rounded transition-colors"
       title={`Nonaktifkan ${employeeName}`}
     >
       <Trash2 size={14} />

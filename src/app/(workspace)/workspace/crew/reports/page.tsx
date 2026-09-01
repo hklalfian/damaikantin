@@ -78,7 +78,7 @@ export default function CrewReportsPage() {
       case "REJECTED": return "bg-red-100 text-red-700"
       case "UNDER_REVIEW": return "bg-blue-100 text-blue-700"
       case "ACTION_REQUIRED": return "bg-amber-100 text-amber-700"
-      default: return "bg-slate-100 text-slate-700"
+      default: return "bg-[var(--muted)] text-[var(--foreground)]"
     }
   }
 
@@ -96,8 +96,8 @@ export default function CrewReportsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Lapor Sama Pakwa</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Kirim laporan ke manajemen</p>
+          <h1 className="text-2xl font-bold text-[var(--foreground)] dark:text-[var(--foreground)]">Lapor Sama Pakwa</h1>
+          <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)] mt-1">Kirim laporan ke manajemen</p>
         </div>
         <button
           onClick={() => setShowForm(!showForm)}
@@ -110,38 +110,38 @@ export default function CrewReportsPage() {
 
       {/* Report Form */}
       {showForm && (
-        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Laporan Baru</h3>
+        <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-6">
+          <h3 className="text-lg font-semibold text-[var(--foreground)] dark:text-[var(--foreground)] mb-4">Laporan Baru</h3>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Judul</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] dark:text-[var(--muted-foreground)] mb-1">Judul</label>
               <input
                 type="text"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 required
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 border border-[var(--border)] dark:border-[var(--sidebar-border)] rounded-lg text-sm bg-[var(--card)] dark:bg-[var(--sidebar-accent)] text-[var(--foreground)] dark:text-[var(--foreground)]"
                 placeholder="Judul laporan"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Tipe</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] dark:text-[var(--muted-foreground)] mb-1">Tipe</label>
                 <select
                   value={form.type}
                   onChange={(e) => setForm({ ...form, type: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 border border-[var(--border)] dark:border-[var(--sidebar-border)] rounded-lg text-sm bg-[var(--card)] dark:bg-[var(--sidebar-accent)] text-[var(--foreground)] dark:text-[var(--foreground)]"
                 >
                   <option value="DAILY_ACTIVITY">Laporan Harian</option>
                   <option value="OPERATIONAL_INCIDENT">Insiden Operasional</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Prioritas</label>
+                <label className="block text-sm font-medium text-[var(--foreground)] dark:text-[var(--muted-foreground)] mb-1">Prioritas</label>
                 <select
                   value={form.priority}
                   onChange={(e) => setForm({ ...form, priority: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 border border-[var(--border)] dark:border-[var(--sidebar-border)] rounded-lg text-sm bg-[var(--card)] dark:bg-[var(--sidebar-accent)] text-[var(--foreground)] dark:text-[var(--foreground)]"
                 >
                   <option value="LOW">Rendah</option>
                   <option value="NORMAL">Normal</option>
@@ -151,13 +151,13 @@ export default function CrewReportsPage() {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Isi Laporan</label>
+              <label className="block text-sm font-medium text-[var(--foreground)] dark:text-[var(--muted-foreground)] mb-1">Isi Laporan</label>
               <textarea
                 value={form.content}
                 onChange={(e) => setForm({ ...form, content: e.target.value })}
                 required
                 rows={4}
-                className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                className="w-full px-3 py-2 border border-[var(--border)] dark:border-[var(--sidebar-border)] rounded-lg text-sm bg-[var(--card)] dark:bg-[var(--sidebar-accent)] text-[var(--foreground)] dark:text-[var(--foreground)]"
                 placeholder="Jelaskan situasi, aktivitas, atau masalah yang perlu dilaporkan..."
               />
             </div>
@@ -165,7 +165,7 @@ export default function CrewReportsPage() {
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+                className="px-4 py-2 text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)] hover:bg-[var(--muted)] dark:hover:bg-[var(--sidebar-accent)] rounded-lg"
               >
                 Batal
               </button>
@@ -183,29 +183,29 @@ export default function CrewReportsPage() {
       )}
 
       {/* Reports List */}
-      <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800">
-          <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300">Daftar Laporan</h3>
+      <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)]">
+        <div className="p-4 border-b border-[var(--border)] dark:border-[var(--sidebar-border)]">
+          <h3 className="text-sm font-medium text-[var(--foreground)] dark:text-[var(--muted-foreground)]">Daftar Laporan</h3>
         </div>
         {loading ? (
           <div className="p-8 text-center">
             <Loader2 className="animate-spin text-[#013434] mx-auto" size={24} />
           </div>
         ) : reports.length === 0 ? (
-          <div className="p-8 text-center text-slate-500 dark:text-slate-400">
+          <div className="p-8 text-center text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">
             Belum ada laporan.
           </div>
         ) : (
-          <div className="divide-y divide-slate-200 dark:divide-slate-800">
+          <div className="divide-y divide-[var(--border)] dark:divide-[var(--sidebar-border)]">
             {reports.map((report) => (
-              <div key={report.id} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+              <div key={report.id} className="p-4 hover:bg-[var(--muted)] dark:hover:bg-[var(--sidebar-accent)]/50 transition-colors">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">{report.title}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-sm font-medium text-[var(--foreground)] dark:text-[var(--foreground)]">{report.title}</p>
+                    <p className="text-xs text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)] mt-1">
                       {getTypeLabel(report.type)} • {report.businessUnit.name} • {new Date(report.createdAt).toLocaleDateString("id-ID")}
                     </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2">{report.content}</p>
+                    <p className="text-xs text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)] mt-2 line-clamp-2">{report.content}</p>
                   </div>
                   <span className={`px-2 py-1 text-xs rounded-full ml-3 flex-shrink-0 ${getStatusColor(report.status)}`}>
                     {report.status}

@@ -235,7 +235,7 @@ export default async function DashboardPage() {
       <div className="space-y-6">
         {/* Welcome */}
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">
             Welcome back, {session.user.name}
           </h1>
         </div>
@@ -245,10 +245,10 @@ export default async function DashboardPage() {
           {kpis.map((kpi) => (
             <div
               key={kpi.title}
-              className="bg-white rounded-lg border border-slate-200 p-5"
+              className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5"
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-slate-500">{kpi.title}</span>
+                <span className="text-sm text-[var(--muted-foreground)]">{kpi.title}</span>
                 <div className={`${kpi.bg} ${kpi.color} p-2 rounded-md`}>
                   {kpi.icon}
                 </div>
@@ -269,10 +269,10 @@ export default async function DashboardPage() {
           {summaries.map((summary) => (
             <div
               key={summary.title}
-              className="bg-white rounded-lg border border-slate-200 p-4"
+              className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-4"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs text-slate-500">{summary.title}</span>
+                <span className="text-xs text-[var(--muted-foreground)]">{summary.title}</span>
                 <div className={`${summary.bg} ${summary.color} p-1.5 rounded-md`}>
                   {summary.icon}
                 </div>
@@ -292,13 +292,13 @@ export default async function DashboardPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">
             Welcome back, {session.user.name}
           </h1>
         </div>
-        <div className="bg-white rounded-lg border border-slate-200 p-12 text-center">
-          <p className="text-slate-500">Memuat data dashboard...</p>
-          <p className="text-xs text-slate-400 mt-2">Menghubungkan ke database</p>
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-12 text-center">
+          <p className="text-[var(--muted-foreground)]">Memuat data dashboard...</p>
+          <p className="text-xs text-[var(--muted-foreground)] mt-2">Menghubungkan ke database</p>
         </div>
       </div>
     )

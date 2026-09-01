@@ -111,7 +111,7 @@ function LoginForm() {
       </div>
 
       {/* Right Panel — Login Form */}
-      <div className="flex-1 flex items-center justify-center bg-white px-6">
+      <div className="flex-1 flex items-center justify-center bg-[var(--card)] px-6">
         <div className="w-full max-w-md">
           {/* Mobile branding (hidden on lg+) */}
           <div className="text-center mb-8 lg:hidden">
@@ -126,7 +126,7 @@ function LoginForm() {
               />
             </div>
             <h1
-              className="text-3xl font-bold text-slate-900 tracking-tight"
+              className="text-3xl font-bold text-[var(--foreground)] tracking-tight"
               style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
             >
               DAMAI KANTIN
@@ -135,16 +135,16 @@ function LoginForm() {
 
           {/* Desktop heading (hidden on small) */}
           <div className="hidden lg:block mb-8">
-            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+            <h2 className="text-2xl font-bold text-[var(--foreground)] tracking-tight">
               Selamat Datang
             </h2>
-            <p className="text-slate-500 mt-1">
+            <p className="text-[var(--muted-foreground)] mt-1">
               Masuk ke dashboard Anda
             </p>
           </div>
 
           {/* Login Card */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-lg shadow-slate-200/50 p-8">
+          <div className="bg-[var(--card)] rounded-xl border border-[var(--border)] shadow-lg shadow-[#013434]/25 p-8">
             {error && (
               <div className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
                 <svg className="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -158,7 +158,7 @@ function LoginForm() {
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-sm font-medium text-[var(--foreground)] mb-1.5"
                 >
                   Email
                 </label>
@@ -169,10 +169,10 @@ function LoginForm() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   disabled={isLoading}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm text-slate-900
+                  className="w-full px-3.5 py-2.5 border border-[var(--border)] rounded-lg text-sm text-[var(--foreground)]
                     focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]
                     disabled:opacity-50 disabled:cursor-not-allowed
-                    placeholder:text-slate-400 transition-colors"
+                    placeholder:text-[var(--muted-foreground)] transition-colors"
                   placeholder="name@damaikantin.com"
                 />
               </div>
@@ -180,7 +180,7 @@ function LoginForm() {
               <div>
                 <label
                   htmlFor="password"
-                  className="block text-sm font-medium text-slate-700 mb-1.5"
+                  className="block text-sm font-medium text-[var(--foreground)] mb-1.5"
                 >
                   Password
                 </label>
@@ -192,16 +192,16 @@ function LoginForm() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     disabled={isLoading}
-                    className="w-full px-3.5 py-2.5 pr-10 border border-slate-300 rounded-lg text-sm text-slate-900
+                    className="w-full px-3.5 py-2.5 pr-10 border border-[var(--border)] rounded-lg text-sm text-[var(--foreground)]
                       focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]
                       disabled:opacity-50 disabled:cursor-not-allowed
-                      placeholder:text-slate-400 transition-colors"
+                      placeholder:text-[var(--muted-foreground)] transition-colors"
                     placeholder="Masukkan password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors"
                     tabIndex={-1}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -230,7 +230,7 @@ function LoginForm() {
             </form>
           </div>
 
-          <p className="text-center text-xs text-slate-400 mt-8">
+          <p className="text-center text-xs text-[var(--muted-foreground)] mt-8">
             &copy; {new Date().getFullYear()} DAMAI KANTIN. All rights reserved.
           </p>
         </div>

@@ -48,7 +48,7 @@ export default async function LoansPage({
     APPROVED: "bg-blue-50 text-blue-700",
     ACTIVE: "bg-emerald-50 text-emerald-700",
     PARTIALLY_PAID: "bg-[#eadfc7]/40 text-[#013434]",
-    PAID: "bg-slate-100 text-slate-600",
+    PAID: "bg-[var(--muted)] text-[var(--muted-foreground)]",
     REJECTED: "bg-red-50 text-red-700",
   }
 
@@ -56,8 +56,8 @@ export default async function LoansPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Pinjaman Karyawan</h1>
-          <p className="text-sm text-slate-500 mt-1">Kelola pinjaman karyawan</p>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">Pinjaman Karyawan</h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">Kelola pinjaman karyawan</p>
         </div>
         {hasPermission(role, "loans.create") && (
           <a href="/dashboard/employees/loans/new" className="inline-flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors">
@@ -68,9 +68,9 @@ export default async function LoansPage({
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-4">
         <form className="flex items-center gap-4">
-          <select name="status" defaultValue={status} className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
+          <select name="status" defaultValue={status} className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]">
             <option value="">Semua Status</option>
             <option value="PENDING">Pending</option>
             <option value="APPROVED">Approved</option>
@@ -79,47 +79,47 @@ export default async function LoansPage({
             <option value="PAID">Paid</option>
             <option value="REJECTED">Rejected</option>
           </select>
-          <button type="submit" className="px-4 py-1.5 bg-slate-100 text-slate-700 rounded-md text-sm font-medium hover:bg-slate-200 transition-colors">Filter</button>
+          <button type="submit" className="px-4 py-1.5 bg-[var(--muted)] text-[var(--foreground)] rounded-md text-sm font-medium hover:bg-[var(--muted)] transition-colors">Filter</button>
         </form>
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Karyawan</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Tanggal</th>
-                <th className="px-4 py-3 text-right font-medium text-slate-600">Pokok</th>
-                <th className="px-4 py-3 text-right font-medium text-slate-600">Cicilan/Bulan</th>
-                <th className="px-4 py-3 text-right font-medium text-slate-600">Sisa Balance</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Status</th>
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Pembayaran</th>
+              <tr className="bg-[var(--muted)] border-b border-[var(--border)]">
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Karyawan</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Tanggal</th>
+                <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Pokok</th>
+                <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Cicilan/Bulan</th>
+                <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Sisa Balance</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Status</th>
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Pembayaran</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border)]">
               {loans.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-slate-500">Belum ada data pinjaman.</td>
+                  <td colSpan={7} className="px-4 py-12 text-center text-[var(--muted-foreground)]">Belum ada data pinjaman.</td>
                 </tr>
               ) : (
                 loans.map((loan) => (
-                  <tr key={loan.id} className="hover:bg-slate-50">
+                  <tr key={loan.id} className="hover:bg-[var(--muted)]">
                     <td className="px-4 py-3">
-                      <span className="font-medium text-slate-900">{loan.employee.fullName}</span>
-                      <span className="text-xs text-slate-500 ml-1">({loan.employee.employeeCode})</span>
+                      <span className="font-medium text-[var(--foreground)]">{loan.employee.fullName}</span>
+                      <span className="text-xs text-[var(--muted-foreground)] ml-1">({loan.employee.employeeCode})</span>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{formatDate(loan.loanDate)}</td>
-                    <td className="px-4 py-3 text-right font-medium text-slate-900">{formatCurrency(Number(loan.principalAmount))}</td>
-                    <td className="px-4 py-3 text-right text-slate-700">{formatCurrency(Number(loan.installmentAmount))}</td>
+                    <td className="px-4 py-3 text-[var(--foreground)]">{formatDate(loan.loanDate)}</td>
+                    <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">{formatCurrency(Number(loan.principalAmount))}</td>
+                    <td className="px-4 py-3 text-right text-[var(--foreground)]">{formatCurrency(Number(loan.installmentAmount))}</td>
                     <td className="px-4 py-3 text-right font-medium text-amber-600">{formatCurrency(Number(loan.remainingBalance))}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[loan.status] || "bg-slate-100 text-slate-600"}`}>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[loan.status] || "bg-[var(--muted)] text-[var(--muted-foreground)]"}`}>
                         {loan.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-500">{loan.payments.length} pembayaran</td>
+                    <td className="px-4 py-3 text-[var(--muted-foreground)]">{loan.payments.length} pembayaran</td>
                   </tr>
                 ))
               )}
@@ -128,8 +128,8 @@ export default async function LoansPage({
         </div>
 
         {totalPages > 1 && (
-          <div className="px-4 py-3 border-t border-slate-200 flex items-center justify-between">
-            <span className="text-sm text-slate-500">Halaman {page} dari {totalPages}</span>
+          <div className="px-4 py-3 border-t border-[var(--border)] flex items-center justify-between">
+            <span className="text-sm text-[var(--muted-foreground)]">Halaman {page} dari {totalPages}</span>
           </div>
         )}
       </div>

@@ -8,11 +8,11 @@ interface RevenueChartProps {
 
 export function RevenueChart({ data }: RevenueChartProps) {
   return (
-    <div className="bg-white rounded-lg border border-slate-200 p-6">
+    <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-slate-900">Revenue Growth</h3>
-          <p className="text-sm text-slate-500">Monthly trend</p>
+          <h3 className="text-lg font-semibold text-[var(--foreground)]">Revenue Growth</h3>
+          <p className="text-sm text-[var(--muted-foreground)]">Monthly trend</p>
         </div>
       </div>
       <div className="h-72">
@@ -28,44 +28,44 @@ export function RevenueChart({ data }: RevenueChartProps) {
                 <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis 
-              dataKey="month" 
-              tick={{ fontSize: 12, fill: '#94a3b8' }}
-              axisLine={{ stroke: '#e2e8f0' }}
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+            <XAxis
+              dataKey="month"
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
+              axisLine={{ stroke: "var(--border)" }}
               tickLine={false}
             />
-            <YAxis 
-              tick={{ fontSize: 12, fill: '#94a3b8' }}
+            <YAxis
+              tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(value) => `${(value / 1000000).toFixed(1)}M`}
             />
-            <Tooltip 
-              contentStyle={{ 
-                backgroundColor: '#fff', 
-                border: '1px solid #e2e8f0',
-                borderRadius: '8px',
-                fontSize: '12px'
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "var(--card)",
+                border: "1px solid var(--border)",
+                borderRadius: "8px",
+                fontSize: "12px",
               }}
-              formatter={(value) => [`Rp ${Number(value).toLocaleString('id-ID')}`, '']}
+              formatter={(value) => [`Rp ${Number(value).toLocaleString("id-ID")}`, ""]}
             />
-            <Area 
-              type="monotone" 
-              dataKey="revenue" 
-              stroke="#013434" 
+            <Area
+              type="monotone"
+              dataKey="revenue"
+              stroke="#013434"
               strokeWidth={2}
-              fillOpacity={1} 
-              fill="url(#colorRevenue)" 
+              fillOpacity={1}
+              fill="url(#colorRevenue)"
               name="Revenue"
             />
-            <Area 
-              type="monotone" 
-              dataKey="expense" 
-              stroke="#ef4444" 
+            <Area
+              type="monotone"
+              dataKey="expense"
+              stroke="#ef4444"
               strokeWidth={2}
-              fillOpacity={1} 
-              fill="url(#colorExpense)" 
+              fillOpacity={1}
+              fill="url(#colorExpense)"
               name="Expense"
             />
           </AreaChart>
@@ -74,11 +74,11 @@ export function RevenueChart({ data }: RevenueChartProps) {
       <div className="flex items-center gap-6 mt-4">
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-[#013434]" />
-          <span className="text-sm text-slate-600">Revenue</span>
+          <span className="text-sm text-[var(--muted-foreground)]">Revenue</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-3 h-3 rounded-full bg-red-500" />
-          <span className="text-sm text-slate-600">Expense</span>
+          <span className="text-sm text-[var(--muted-foreground)]">Expense</span>
         </div>
       </div>
     </div>

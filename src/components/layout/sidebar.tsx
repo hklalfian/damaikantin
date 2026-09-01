@@ -118,9 +118,9 @@ export default function Sidebar({ user }: SidebarProps) {
   }
 
   return (
-    <aside className="w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-screen fixed left-0 top-0">
+    <aside className="w-64 bg-[var(--sidebar)] dark:bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] flex flex-col h-screen fixed left-0 top-0">
       {/* Logo */}
-      <div className="p-5 border-b border-slate-200 dark:border-slate-800">
+      <div className="p-5 border-b border-[var(--sidebar-border)]">
         <div className="flex items-center gap-3">
           <Image
             src="/logo.svg"
@@ -130,10 +130,10 @@ export default function Sidebar({ user }: SidebarProps) {
             className="rounded-lg"
           />
           <div>
-            <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
+            <h1 className="text-sm font-bold text-[var(--sidebar-foreground)] tracking-tight" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
               DAMAI KANTIN
             </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Management System</p>
+            <p className="text-[11px] text-[var(--sidebar-foreground)]/60 mt-0.5">Management System</p>
           </div>
         </div>
       </div>
@@ -148,16 +148,16 @@ export default function Sidebar({ user }: SidebarProps) {
                   onClick={() => toggleSection(item.label)}
                   className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
                     ${isSectionActive(item)
-                      ? "bg-[#eadfc7]/20 dark:bg-[#0a5e5e]/20 text-[#eadfc7] dark:text-[#eadfc7] font-medium"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+                      ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)] font-medium"
+                      : "text-[var(--sidebar-foreground)]/70 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]"
                     }`}
                 >
                   {item.icon}
                   <span className="flex-1 text-left">{item.label}</span>
                   {openSections[item.label] ? (
-                    <ChevronDown size={14} className="text-[#eadfc7]/60" />
+                    <ChevronDown size={14} className="text-[var(--sidebar-foreground)]/40" />
                   ) : (
-                    <ChevronRight size={14} className="text-[#eadfc7]/60" />
+                    <ChevronRight size={14} className="text-[var(--sidebar-foreground)]/40" />
                   )}
                 </button>
                 {openSections[item.label] && (
@@ -168,8 +168,8 @@ export default function Sidebar({ user }: SidebarProps) {
                         href={child.href!}
                         className={`flex items-center gap-3 px-3 py-1.5 text-sm rounded-lg transition-colors
                           ${isActive(child.href!)
-                            ? "bg-[#eadfc7]/20 dark:bg-[#0a5e5e]/20 text-[#eadfc7] dark:text-[#eadfc7] font-medium"
-                            : "text-slate-500 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-300"
+                            ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)] font-medium"
+                            : "text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]"
                           }`}
                       >
                         {child.icon}
@@ -183,9 +183,8 @@ export default function Sidebar({ user }: SidebarProps) {
               <Link
                 href={item.href!}
                 className={`flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
-                  ${isActive(item.href!)
-                    ? "bg-[#eadfc7]/20 dark:bg-[#0a5e5e]/20 text-[#eadfc7] dark:text-[#eadfc7] font-medium"
-                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+                  ${isActive(item.href!)                            ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)] font-medium"
+                    : "text-[var(--sidebar-foreground)]/70 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]"
                   }`}
               >
                 {item.icon}
@@ -197,28 +196,28 @@ export default function Sidebar({ user }: SidebarProps) {
       </nav>
 
       {/* Bottom Section */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+      <div className="p-3 border-t border-[var(--sidebar-border)] space-y-2">
         {/* Dark Mode Toggle */}
         <button
           onClick={toggleTheme}
           className="w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
-            text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
+            text-[var(--sidebar-foreground)]/70 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]"
         >
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
           <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
         </button>
 
         {/* User Info */}
-        <div className="flex items-center justify-between px-3 py-2 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+        <div className="flex items-center justify-between px-3 py-2 bg-[var(--sidebar-accent)]/50 rounded-lg">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
+            <p className="text-sm font-medium text-[var(--sidebar-foreground)] truncate">
               {user?.name || "User"}
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.role || "Role"}</p>
+            <p className="text-xs text-[var(--sidebar-foreground)]/60 truncate">{user?.role || "Role"}</p>
           </div>
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+            className="p-2 text-[var(--sidebar-foreground)]/60 hover:text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-accent)] rounded-lg transition-colors"
             title="Logout"
           >
             <LogOut size={16} />

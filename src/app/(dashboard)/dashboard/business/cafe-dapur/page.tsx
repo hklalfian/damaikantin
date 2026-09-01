@@ -42,44 +42,44 @@ export default async function CafeDapurPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Cafe & Dapur</h1>
-        <p className="text-sm text-slate-500 mt-1">Dashboard bisnis Cafe & Dapur</p>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">Cafe & Dapur</h1>
+        <p className="text-sm text-[var(--muted-foreground)] mt-1">Dashboard bisnis Cafe & Dapur</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-slate-500">Pemasukan</span>
+            <span className="text-sm text-[var(--muted-foreground)]">Pemasukan</span>
             <div className="bg-emerald-50 text-emerald-600 p-2 rounded-md"><TrendingUp size={18} /></div>
           </div>
           <p className="text-2xl font-bold text-emerald-600">{formatCurrency(totalIncome)}</p>
         </div>
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-slate-500">Pengeluaran</span>
+            <span className="text-sm text-[var(--muted-foreground)]">Pengeluaran</span>
             <div className="bg-red-50 text-red-600 p-2 rounded-md"><TrendingDown size={18} /></div>
           </div>
           <p className="text-2xl font-bold text-red-600">{formatCurrency(totalExpense)}</p>
         </div>
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-slate-500">Karyawan</span>
+            <span className="text-sm text-[var(--muted-foreground)]">Karyawan</span>
             <div className="bg-blue-50 text-blue-600 p-2 rounded-md"><Users size={18} /></div>
           </div>
           <p className="text-2xl font-bold text-blue-600">{employeeCount}</p>
         </div>
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-slate-500">Asset</span>
+            <span className="text-sm text-[var(--muted-foreground)]">Asset</span>
             <div className="bg-purple-50 text-purple-600 p-2 rounded-md"><Package size={18} /></div>
           </div>
           <p className="text-2xl font-bold text-purple-600">{assetCount}</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border border-slate-200 p-5">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
         <div className="flex items-center justify-between">
-          <span className="text-sm text-slate-500">Net Cash Flow Bulan Ini</span>
+          <span className="text-sm text-[var(--muted-foreground)]">Net Cash Flow Bulan Ini</span>
           <span className={`text-2xl font-bold ${net >= 0 ? "text-emerald-600" : "text-red-600"}`}>{formatCurrency(net)}</span>
         </div>
       </div>

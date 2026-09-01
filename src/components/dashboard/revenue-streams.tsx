@@ -17,17 +17,17 @@ export function RevenueStreams({ streams }: RevenueStreamsProps) {
   const total = streams.reduce((sum, s) => sum + s.revenue, 0)
 
   return (
-    <div className="bg-white rounded-lg border border-slate-200 p-6">
+    <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-slate-900">Revenue Streams</h3>
-          <p className="text-sm text-slate-500">By business category</p>
+          <h3 className="text-lg font-semibold text-[var(--foreground)]">Revenue Streams</h3>
+          <p className="text-sm text-[var(--muted-foreground)]">By business category</p>
         </div>
         <div className="text-right">
-          <p className="text-2xl font-bold text-slate-900">
+          <p className="text-2xl font-bold text-[var(--foreground)]">
             Rp {total.toLocaleString("id-ID")}
           </p>
-          <p className="text-sm text-slate-500">Total Revenue</p>
+          <p className="text-sm text-[var(--muted-foreground)]">Total Revenue</p>
         </div>
       </div>
       
@@ -38,18 +38,18 @@ export function RevenueStreams({ streams }: RevenueStreamsProps) {
               <div className="flex items-center gap-3">
                 <span className="text-2xl">{stream.icon}</span>
                 <div>
-                  <p className="font-medium text-slate-900">{stream.label}</p>
-                  <p className="text-xs text-slate-500">{stream.category}</p>
+                  <p className="font-medium text-[var(--foreground)]">{stream.label}</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">{stream.category}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-semibold text-slate-900">
+                <p className="font-semibold text-[var(--foreground)]">
                   Rp {stream.revenue.toLocaleString("id-ID")}
                 </p>
-                <p className="text-xs text-slate-500">{stream.percentage}%</p>
+                <p className="text-xs text-[var(--muted-foreground)]">{stream.percentage}%</p>
               </div>
             </div>
-            <div className="w-full bg-slate-100 rounded-full h-2">
+            <div className="w-full bg-[var(--muted)] rounded-full h-2">
               <div 
                 className="h-2 rounded-full transition-all duration-500" 
                 style={{ 

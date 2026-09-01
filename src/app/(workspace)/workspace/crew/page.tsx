@@ -53,33 +53,33 @@ export default async function CrewDashboard() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Workspace Crew</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <h1 className="text-2xl font-bold text-[var(--foreground)] dark:text-[var(--foreground)]">Workspace Crew</h1>
+          <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)] mt-1">
             {businessUnit ? `${businessUnit.name}` : "Belum ada unit assignment"}
           </p>
         </div>
 
         {/* Status Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Status Absensi Hari Ini</p>
+          <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-5">
+            <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">Status Absensi Hari Ini</p>
             <p className={`text-2xl font-bold mt-2 ${attendance ? "text-emerald-600" : "text-amber-600"}`}>
               {attendance ? attendance.status : "Belum Absen"}
             </p>
           </div>
-          <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Asset di Unit</p>
+          <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-5">
+            <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">Asset di Unit</p>
             <p className="text-2xl font-bold mt-2 text-blue-600">{assetCount}</p>
           </div>
-          <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5">
-            <p className="text-sm text-slate-500 dark:text-slate-400">Laporan Dikirim</p>
+          <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-5">
+            <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">Laporan Dikirim</p>
             <p className="text-2xl font-bold mt-2 text-purple-600">{recentReports.length}</p>
           </div>
         </div>
 
         {/* Recent Reports */}
-        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-6">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">
+        <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-6">
+          <h3 className="text-lg font-semibold text-[var(--foreground)] dark:text-[var(--foreground)] mb-4">
             Laporan Terakhir
           </h3>
           {recentReports.length > 0 ? (
@@ -87,11 +87,11 @@ export default async function CrewDashboard() {
               {recentReports.map((report) => (
                 <div
                   key={report.id}
-                  className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg"
+                  className="flex items-center justify-between p-3 bg-[var(--muted)] dark:bg-[var(--sidebar-accent)]/50 rounded-lg"
                 >
                   <div>
-                    <p className="text-sm font-medium text-slate-900 dark:text-white">{report.title}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-sm font-medium text-[var(--foreground)] dark:text-[var(--foreground)]">{report.title}</p>
+                    <p className="text-xs text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">
                       {report.type} • {new Date(report.createdAt).toLocaleDateString("id-ID")}
                     </p>
                   </div>
@@ -103,7 +103,7 @@ export default async function CrewDashboard() {
                         ? "bg-red-100 text-red-700"
                         : report.status === "UNDER_REVIEW"
                         ? "bg-blue-100 text-blue-700"
-                        : "bg-slate-100 text-slate-700"
+                        : "bg-[var(--muted)] text-[var(--foreground)]"
                     }`}
                   >
                     {report.status}
@@ -112,7 +112,7 @@ export default async function CrewDashboard() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500 dark:text-slate-400">Belum ada laporan.</p>
+            <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">Belum ada laporan.</p>
           )}
         </div>
       </div>
@@ -123,8 +123,8 @@ export default async function CrewDashboard() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Workspace Crew</h1>
-          <p className="text-sm text-slate-500 mt-1">Memuat data...</p>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">Workspace Crew</h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">Memuat data...</p>
         </div>
       </div>
     )

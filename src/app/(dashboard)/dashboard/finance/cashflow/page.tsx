@@ -84,23 +84,23 @@ export default async function CashflowPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Kas</h1>
-        <p className="text-sm text-slate-500 mt-1">Arus kas harian</p>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">Kas</h1>
+        <p className="text-sm text-[var(--muted-foreground)] mt-1">Arus kas harian</p>
       </div>
 
       {/* Date selector */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-4">
         <form className="flex items-center gap-4">
-          <label className="text-sm font-medium text-slate-700">Tanggal:</label>
+          <label className="text-sm font-medium text-[var(--foreground)]">Tanggal:</label>
           <input
             type="date"
             name="date"
             defaultValue={dateStr || new Date().toISOString().split("T")[0]}
-            className="px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+            className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           />
           <button
             type="submit"
-            className="px-4 py-1.5 bg-slate-100 text-slate-700 rounded-md text-sm font-medium hover:bg-slate-200 transition-colors"
+            className="px-4 py-1.5 bg-[var(--muted)] text-[var(--foreground)] rounded-md text-sm font-medium hover:bg-[var(--muted)] transition-colors"
           >
             Lihat
           </button>
@@ -109,9 +109,9 @@ export default async function CashflowPage({
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-slate-500">Total Pemasukan</span>
+            <span className="text-sm text-[var(--muted-foreground)]">Total Pemasukan</span>
             <div className="bg-emerald-50 text-emerald-600 p-2 rounded-md">
               <TrendingUp size={20} />
             </div>
@@ -119,12 +119,12 @@ export default async function CashflowPage({
           <p className="text-2xl font-bold text-emerald-600">
             {formatCurrency(totalIncome)}
           </p>
-          <p className="text-xs text-slate-500 mt-1">{incomeResult._count} transaksi</p>
+          <p className="text-xs text-[var(--muted-foreground)] mt-1">{incomeResult._count} transaksi</p>
         </div>
 
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-slate-500">Total Pengeluaran</span>
+            <span className="text-sm text-[var(--muted-foreground)]">Total Pengeluaran</span>
             <div className="bg-red-50 text-red-600 p-2 rounded-md">
               <TrendingDown size={20} />
             </div>
@@ -132,12 +132,12 @@ export default async function CashflowPage({
           <p className="text-2xl font-bold text-red-600">
             {formatCurrency(totalExpense)}
           </p>
-          <p className="text-xs text-slate-500 mt-1">{expenseResult._count} transaksi</p>
+          <p className="text-xs text-[var(--muted-foreground)] mt-1">{expenseResult._count} transaksi</p>
         </div>
 
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-slate-500">Net Cash Flow</span>
+            <span className="text-sm text-[var(--muted-foreground)]">Net Cash Flow</span>
             <div className={`${netCashFlow >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"} p-2 rounded-md`}>
               <Wallet size={20} />
             </div>
@@ -145,31 +145,31 @@ export default async function CashflowPage({
           <p className={`text-2xl font-bold ${netCashFlow >= 0 ? "text-emerald-600" : "text-red-600"}`}>
             {formatCurrency(netCashFlow)}
           </p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-[var(--muted-foreground)] mt-1">
             {formatDate(date)}
           </p>
         </div>
       </div>
 
       {/* Breakdown by Business Unit */}
-      <div className="bg-white rounded-lg border border-slate-200 p-6">
-        <h3 className="text-lg font-semibold text-slate-900 mb-4">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
+        <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
           Breakdown per Business Unit
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-4 py-3 text-left font-medium text-slate-600">Business Unit</th>
-                <th className="px-4 py-3 text-right font-medium text-slate-600">Pemasukan</th>
-                <th className="px-4 py-3 text-right font-medium text-slate-600">Pengeluaran</th>
-                <th className="px-4 py-3 text-right font-medium text-slate-600">Net</th>
+              <tr className="bg-[var(--muted)] border-b border-[var(--border)]">
+                <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Business Unit</th>
+                <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Pemasukan</th>
+                <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Pengeluaran</th>
+                <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Net</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border)]">
               {unitBreakdown.map((unit) => (
-                <tr key={unit.name} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-900">{unit.name}</td>
+                <tr key={unit.name} className="hover:bg-[var(--muted)]">
+                  <td className="px-4 py-3 font-medium text-[var(--foreground)]">{unit.name}</td>
                   <td className="px-4 py-3 text-right text-emerald-600">
                     {formatCurrency(unit.income)}
                   </td>
@@ -181,8 +181,8 @@ export default async function CashflowPage({
                   </td>
                 </tr>
               ))}
-              <tr className="bg-slate-50 font-semibold">
-                <td className="px-4 py-3 text-slate-900">Total</td>
+              <tr className="bg-[var(--muted)] font-semibold">
+                <td className="px-4 py-3 text-[var(--foreground)]">Total</td>
                 <td className="px-4 py-3 text-right text-emerald-600">{formatCurrency(totalIncome)}</td>
                 <td className="px-4 py-3 text-right text-red-600">{formatCurrency(totalExpense)}</td>
                 <td className={`px-4 py-3 text-right ${netCashFlow >= 0 ? "text-emerald-600" : "text-red-600"}`}>

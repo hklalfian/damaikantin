@@ -21,12 +21,12 @@ export default async function WorkspaceLayout({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen bg-[var(--background)] dark:bg-[var(--background)]">
       <WorkspaceSidebar user={user} />
       <main className="ml-64 min-h-screen">
-        <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-6 sticky top-0 z-10">
+        <header className="h-16 bg-[var(--card)] dark:bg-[var(--card)] border-b border-[var(--border)] dark:border-[var(--sidebar-border)] flex items-center justify-between px-6 sticky top-0 z-10">
           <div>
-            <h2 className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            <h2 className="text-sm font-medium text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">
               {new Date().toLocaleDateString("id-ID", {
                 weekday: "long",
                 year: "numeric",
@@ -37,8 +37,8 @@ export default async function WorkspaceLayout({
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <p className="text-sm font-medium text-slate-900 dark:text-white">{user.name}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{user.role}</p>
+              <p className="text-sm font-medium text-[var(--foreground)] dark:text-[var(--foreground)]">{user.name}</p>
+              <p className="text-xs text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">{user.role}</p>
             </div>
           </div>
         </header>

@@ -111,6 +111,10 @@ input, textarea, select {
   color: #072122;
 }
 
+.dark input, .dark textarea, .dark select {
+  color: #ffffff;
+}
+
 * {
   border-color: var(--border);
 }

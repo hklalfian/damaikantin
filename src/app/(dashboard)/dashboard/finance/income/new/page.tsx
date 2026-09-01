@@ -56,16 +56,16 @@ export default function NewIncomePage() {
       <div>
         <Link
           href="/dashboard/finance/income"
-          className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700 mb-4"
+          className="inline-flex items-center gap-1 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] mb-4"
         >
           <ArrowLeft size={14} />
           Kembali
         </Link>
-        <h1 className="text-2xl font-bold text-slate-900">Tambah Pemasukan</h1>
-        <p className="text-sm text-slate-500 mt-1">Catat pemasukan baru</p>
+        <h1 className="text-2xl font-bold text-[var(--foreground)]">Tambah Pemasukan</h1>
+        <p className="text-sm text-[var(--muted-foreground)] mt-1">Catat pemasukan baru</p>
       </div>
 
-      <div className="bg-white rounded-lg border border-slate-200 p-6">
+      <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
         {error && (
           <div className="mb-4 p-3 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm">
             {error}
@@ -75,13 +75,13 @@ export default function NewIncomePage() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                 Tanggal <span className="text-red-500">*</span>
               </label>
               <input
                 type="date"
                 {...register("transactionDate")}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               />
               {errors.transactionDate && (
                 <p className="text-xs text-red-500 mt-1">{errors.transactionDate.message}</p>
@@ -89,12 +89,12 @@ export default function NewIncomePage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                 Business Unit <span className="text-red-500">*</span>
               </label>
               <select
                 {...register("businessUnitId")}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               >
                 <option value="">Pilih Business Unit</option>
                 {/* TODO: Load business units from props */}
@@ -107,14 +107,14 @@ export default function NewIncomePage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                 Kategori <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 {...register("category")}
                 placeholder="Contoh: Penjualan, Service"
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               />
               {errors.category && (
                 <p className="text-xs text-red-500 mt-1">{errors.category.message}</p>
@@ -122,7 +122,7 @@ export default function NewIncomePage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                 Jumlah (Rp) <span className="text-red-500">*</span>
               </label>
               <input
@@ -130,7 +130,7 @@ export default function NewIncomePage() {
                 {...register("amount", { valueAsNumber: true })}
                 placeholder="0"
                 min="1"
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               />
               {errors.amount && (
                 <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>
@@ -140,12 +140,12 @@ export default function NewIncomePage() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                 Metode Pembayaran <span className="text-red-500">*</span>
               </label>
               <select
                 {...register("paymentMethod")}
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               >
                 <option value="CASH">Cash</option>
                 <option value="TRANSFER">Transfer</option>
@@ -158,27 +158,27 @@ export default function NewIncomePage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                 Referensi
               </label>
               <input
                 type="text"
                 {...register("reference")}
                 placeholder="Nomor referensi"
-                className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
               Deskripsi
             </label>
             <textarea
               {...register("description")}
               rows={3}
               placeholder="Deskripsi pemasukan"
-              className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
             />
           </div>
 
@@ -193,7 +193,7 @@ export default function NewIncomePage() {
             </button>
             <Link
               href="/dashboard/finance/income"
-              className="px-4 py-2 border border-slate-300 text-slate-700 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors"
+              className="px-4 py-2 border border-[var(--border)] text-[var(--foreground)] rounded-md text-sm font-medium hover:bg-[var(--muted)] transition-colors"
             >
               Batal
             </Link>
