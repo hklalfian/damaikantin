@@ -36,6 +36,7 @@ function getNavItems(roleGroup: string) {
     case "CREW":
       return [
         { label: "Dashboard", href: "/workspace/crew", icon: <LayoutDashboard size={18} /> },
+        { label: "Absensi", href: "/workspace/crew/attendance", icon: <ClipboardList size={18} /> },
         { label: "Lapor Sama Pakwa", href: "/workspace/crew/reports", icon: <FileText size={18} /> },
       ]
     case "RELIABILITY":

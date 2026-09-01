@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import Link from "next/link"
-import { FileText, CreditCard, DollarSign, Gift } from "lucide-react"
+import { FileText, CreditCard, DollarSign, Gift, Calendar, Clock } from "lucide-react"
 
 export default async function CrewDashboard() {
   const user = await requireAuth()
@@ -35,6 +35,16 @@ export default async function CrewDashboard() {
       take: 5,
     })
 
+    // Get today's attendance status
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const todayAttendance = employee ? await prisma.attendance.findFirst({
+      where: {
+        employeeId: employee.id,
+        attendanceDate: today,
+      },
+    }) : null
+
     const activeLoans = employee?.loans || []
     const totalDebt = activeLoans.reduce((sum, l) => sum + Number(l.remainingBalance), 0)
     const totalPaid = activeLoans.reduce((sum, l) => {
@@ -52,8 +62,33 @@ export default async function CrewDashboard() {
           </p>
         </div>
 
+        {/* Attendance Status */}
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-sm text-[var(--muted-foreground)]">Status Absensi Hari Ini</span>
+            <div className="bg-[#013434]/10 text-[#013434] p-2 rounded-md">
+              <Clock size={18} />
+            </div>
+          </div>
+          {todayAttendance ? (
+            <div>
+              <p className="text-2xl font-bold text-emerald-600">Hadir</p>
+              <p className="text-xs text-[var(--muted-foreground)] mt-1">
+                Masuk: {todayAttendance.clockIn ? new Date(todayAttendance.clockIn).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-"}
+              </p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-2xl font-bold text-amber-600">Belum Absen</p>
+              <Link href="/workspace/crew/attendance" className="text-xs text-[#013434] hover:underline mt-1 inline-block">
+                Absen sekarang →
+              </Link>
+            </div>
+          )}
+        </div>
+
         {/* Personal Financial Info — only visible to the crew member themselves */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Salary */}
           <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
             <div className="flex items-center justify-between mb-3">
