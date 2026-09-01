@@ -87,7 +87,7 @@ export default function WorkspaceSidebar({ user }: WorkspaceSidebarProps) {
             alt="DK"
             width={40}
             height={40}
-            className="rounded-lg"
+            className="rounded-lg brightness-0 invert"
           />
           <div>
             <h1 className="text-sm font-bold text-[var(--sidebar-foreground)] tracking-tight" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>

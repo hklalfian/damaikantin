@@ -135,7 +135,7 @@ export default function Sidebar({ user }: SidebarProps) {
             alt="DK"
             width={32}
             height={32}
-            className="rounded-lg flex-shrink-0"
+            className="rounded-lg flex-shrink-0 brightness-0 invert"
           />
           {!collapsed && (
             <div className="overflow-hidden">
