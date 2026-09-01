@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
-import { Plus, Search } from "lucide-react"
+import { Plus, Search, Eye } from "lucide-react"
 import Link from "next/link"
 import DeleteEmployeeButton from "@/components/delete-employee-button"
 import RegisterEmployeeAccountButton from "@/components/register-employee-account"
@@ -151,7 +151,11 @@ export default async function EmployeesPage({
                 employees.map((emp) => (
                   <tr key={emp.id} className="hover:bg-[var(--muted)]">
                     <td className="px-4 py-3 font-mono text-[var(--foreground)]">{emp.employeeCode}</td>
-                    <td className="px-4 py-3 font-medium text-[var(--foreground)]">{emp.fullName}</td>
+                    <td className="px-4 py-3 font-medium text-[var(--foreground)]">
+                      <Link href={`/dashboard/employees/${emp.id}`} className="hover:text-[#013434] hover:underline">
+                        {emp.fullName}
+                      </Link>
+                    </td>
                     <td className="px-4 py-3 text-[var(--foreground)]">{emp.businessUnit.name}</td>
                     <td className="px-4 py-3 text-[var(--foreground)]">{emp.position}</td>
                     <td className="px-4 py-3">
@@ -163,6 +167,13 @@ export default async function EmployeesPage({
                     {(canDelete || canRegisterAccount) && (
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
+                          <Link
+                            href={`/dashboard/employees/${emp.id}`}
+                            title="Detail"
+                            className="p-1.5 text-[var(--muted-foreground)] hover:text-[#013434] hover:bg-[var(--muted)] rounded-md transition-colors"
+                          >
+                            <Eye size={16} />
+                          </Link>
                           {canRegisterAccount && emp.employmentStatus === "ACTIVE" && (
                             <RegisterEmployeeAccountButton
                               employeeId={emp.id}
