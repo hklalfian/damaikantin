@@ -1,102 +1,191 @@
 import { requireAuth } from "@/lib/auth-helpers"
 import { redirect } from "next/navigation"
-import { createPrismaClient } from "@/lib/db"
+import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { formatCurrency, formatDate } from "@/lib/utils"
+import Link from "next/link"
+import { FileText, CreditCard, DollarSign, Gift } from "lucide-react"
 
 export default async function CrewDashboard() {
   const user = await requireAuth()
 
-  if (!hasPermission(user.role, "dashboard.view")) {
+  // Crew access: must have report permissions
+  if (!hasPermission(user.role, "report.view.own") && !hasPermission(user.role, "report.submit")) {
     redirect("/login")
   }
 
-  const prisma = createPrismaClient()
-
   try {
-    // Get crew's assigned business unit
-    const assignment = await prisma.userBusinessUnit.findFirst({
-      where: { userId: user.id },
-      include: { businessUnit: true },
-    })
-
-    const businessUnit = assignment?.businessUnit
-
-    // Get today's attendance
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const tomorrow = new Date(today)
-    tomorrow.setDate(tomorrow.getDate() + 1)
-
-    const attendance = await prisma.attendance.findFirst({
-      where: {
-        employeeId: user.id,
-        attendanceDate: { gte: today, lt: tomorrow },
+    // Get crew's employee profile
+    const employee = await prisma.employee.findUnique({
+      where: { linkedUserId: user.id },
+      include: {
+        businessUnit: true,
+        loans: {
+          where: { status: { in: ["ACTIVE", "PARTIALLY_PAID", "APPROVED", "PENDING"] } },
+          include: { payments: true },
+          orderBy: { createdAt: "desc" },
+        },
       },
     })
 
-    // Get recent reports submitted by this user
+    // Get recent reports
     const recentReports = await prisma.report.findMany({
       where: { authorId: user.id },
       orderBy: { createdAt: "desc" },
       take: 5,
     })
 
-    // Get assets in assigned unit
-    const assetCount = businessUnit
-      ? await prisma.asset.count({
-          where: { businessUnitId: businessUnit.id },
-        })
-      : 0
-
-    await prisma.$disconnect()
+    const activeLoans = employee?.loans || []
+    const totalDebt = activeLoans.reduce((sum, l) => sum + Number(l.remainingBalance), 0)
+    const totalPaid = activeLoans.reduce((sum, l) => {
+      return sum + l.payments.reduce((s, p) => s + Number(p.amount), 0)
+    }, 0)
 
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--foreground)] dark:text-[var(--foreground)]">Workspace Crew</h1>
-          <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)] mt-1">
-            {businessUnit ? `${businessUnit.name}` : "Belum ada unit assignment"}
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">
+            Welcome back, {user.name}
+          </h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-1">
+            {employee ? `${employee.position} • ${employee.businessUnit.name}` : "Crew Workspace"}
           </p>
         </div>
 
-        {/* Status Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-5">
-            <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">Status Absensi Hari Ini</p>
-            <p className={`text-2xl font-bold mt-2 ${attendance ? "text-emerald-600" : "text-amber-600"}`}>
-              {attendance ? attendance.status : "Belum Absen"}
+        {/* Personal Financial Info — only visible to the crew member themselves */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {/* Salary */}
+          <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm text-[var(--muted-foreground)]">Gaji</span>
+              <div className="bg-emerald-50 text-emerald-600 p-2 rounded-md">
+                <DollarSign size={18} />
+              </div>
+            </div>
+            <p className="text-2xl font-bold text-emerald-600">
+              {employee?.salary ? formatCurrency(Number(employee.salary)) : "-"}
             </p>
           </div>
-          <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-5">
-            <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">Asset di Unit</p>
-            <p className="text-2xl font-bold mt-2 text-blue-600">{assetCount}</p>
+
+          {/* Bonus */}
+          <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm text-[var(--muted-foreground)]">Bonus</span>
+              <div className="bg-blue-50 text-blue-600 p-2 rounded-md">
+                <Gift size={18} />
+              </div>
+            </div>
+            <p className="text-2xl font-bold text-blue-600">
+              {employee?.bonus ? formatCurrency(Number(employee.bonus)) : "-"}
+            </p>
           </div>
-          <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-5">
-            <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">Laporan Dikirim</p>
-            <p className="text-2xl font-bold mt-2 text-purple-600">{recentReports.length}</p>
+
+          {/* Active Loan — remaining balance */}
+          <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm text-[var(--muted-foreground)]">Sisa Pinjaman</span>
+              <div className="bg-amber-50 text-amber-600 p-2 rounded-md">
+                <CreditCard size={18} />
+              </div>
+            </div>
+            <p className="text-2xl font-bold text-amber-600">
+              {totalDebt > 0 ? formatCurrency(totalDebt) : "Rp 0"}
+            </p>
+          </div>
+
+          {/* Total Paid */}
+          <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm text-[var(--muted-foreground)]">Total Dibayar</span>
+              <div className="bg-[#eadfc7]/40 text-[#013434] p-2 rounded-md">
+                <CreditCard size={18} />
+              </div>
+            </div>
+            <p className="text-2xl font-bold text-[#013434]">
+              {totalPaid > 0 ? formatCurrency(totalPaid) : "Rp 0"}
+            </p>
           </div>
         </div>
 
-        {/* Recent Reports */}
-        <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)] dark:text-[var(--foreground)] mb-4">
-            Laporan Terakhir
-          </h3>
+        {/* Loan Details */}
+        {activeLoans.length > 0 && (
+          <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
+            <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
+              Detail Pinjaman
+            </h3>
+            <div className="space-y-3">
+              {activeLoans.map((loan) => (
+                <div
+                  key={loan.id}
+                  className="p-4 bg-[var(--muted)] rounded-lg border border-[var(--border)]"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <p className="text-sm font-medium text-[var(--foreground)]">
+                        Pinjaman {formatDate(loan.loanDate)}
+                      </p>
+                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
+                        Pokok: {formatCurrency(Number(loan.principalAmount))} • Cicilan: {formatCurrency(Number(loan.installmentAmount))}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2 py-1 text-xs rounded-full font-medium ${
+                        loan.status === "ACTIVE"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : loan.status === "PENDING"
+                          ? "bg-amber-100 text-amber-700"
+                          : "bg-blue-100 text-blue-700"
+                      }`}
+                    >
+                      {loan.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--border)]">
+                    <span className="text-sm text-[var(--muted-foreground)]">Sisa Saldo</span>
+                    <span className="text-sm font-bold text-amber-600">
+                      {formatCurrency(Number(loan.remainingBalance))}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* LAPOR SAMA PAKWA */}
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <FileText size={20} className="text-[#013434]" />
+              <h3 className="text-lg font-semibold text-[var(--foreground)]">
+                LAPOR SAMA PAKWA
+              </h3>
+            </div>
+            {hasPermission(user.role, "report.submit") && (
+              <Link
+                href="/workspace/crew/reports"
+                className="px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors"
+              >
+                Buat Laporan
+              </Link>
+            )}
+          </div>
+
           {recentReports.length > 0 ? (
             <div className="space-y-3">
               {recentReports.map((report) => (
                 <div
                   key={report.id}
-                  className="flex items-center justify-between p-3 bg-[var(--muted)] dark:bg-[var(--sidebar-accent)]/50 rounded-lg"
+                  className="flex items-center justify-between p-3 bg-[var(--muted)] rounded-lg"
                 >
                   <div>
-                    <p className="text-sm font-medium text-[var(--foreground)] dark:text-[var(--foreground)]">{report.title}</p>
-                    <p className="text-xs text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">
-                      {report.type} • {new Date(report.createdAt).toLocaleDateString("id-ID")}
+                    <p className="text-sm font-medium text-[var(--foreground)]">{report.title}</p>
+                    <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
+                      {report.type} • {formatDate(report.createdAt)}
                     </p>
                   </div>
                   <span
-                    className={`px-2 py-1 text-xs rounded-full ${
+                    className={`px-2 py-1 text-xs rounded-full font-medium ${
                       report.status === "APPROVED"
                         ? "bg-emerald-100 text-emerald-700"
                         : report.status === "REJECTED"
@@ -112,18 +201,21 @@ export default async function CrewDashboard() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)]">Belum ada laporan.</p>
+            <p className="text-sm text-[var(--muted-foreground)]">
+              Belum ada laporan. Klik "Buat Laporan" untuk mengirim laporan.
+            </p>
           )}
         </div>
       </div>
     )
   } catch (error) {
     console.error("[Crew Dashboard] Error:", error)
-    await prisma.$disconnect().catch(() => {})
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--foreground)]">Workspace Crew</h1>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">
+            Welcome back, {user.name}
+          </h1>
           <p className="text-sm text-[var(--muted-foreground)] mt-1">Memuat data...</p>
         </div>
       </div>

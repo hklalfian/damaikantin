@@ -14,8 +14,18 @@ export default async function LoansPage({
   if (!session?.user) redirect("/login")
 
   const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "loans.view")) {
+
+  // Crew can view their own loans even without loans.view permission
+  const canViewLoans = hasPermission(role, "loans.view")
+  const isCrew = role === "CREW"
+
+  if (!canViewLoans && !isCrew) {
     redirect("/dashboard")
+  }
+
+  // Crew gets redirected to their workspace
+  if (isCrew && !canViewLoans) {
+    redirect("/workspace/crew")
   }
 
   const params = await searchParams

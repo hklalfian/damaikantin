@@ -11,13 +11,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  // Must have loans.view or attendance.view (crew has attendance.view)
-  const canViewLoans = hasPermission(user.role, "loans.view")
-  const canViewAttendance = hasPermission(user.role, "attendance.view")
-
-  if (!canViewLoans && !canViewAttendance) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-  }
+  // Privileged roles can see all loans; crew can see their own only
+  const canViewAllLoans = hasPermission(user.role, "loans.view")
 
   // Find user's linked employee record (if any)
   const userRecord = await prisma.user.findUnique({
@@ -35,7 +30,7 @@ export async function GET(request: NextRequest) {
   const where: Record<string, unknown> = {}
 
   // Row-level filtering: non-privileged users can only see their own loans
-  if (!canViewAllFinancialData(user.role)) {
+  if (!canViewAllLoans) {
     if (userEmployeeId) {
       where.employeeId = userEmployeeId
     } else {

@@ -3,6 +3,7 @@ import { DashboardContent } from "@/components/layout/dashboard-content"
 import { SidebarProvider } from "@/lib/sidebar-context"
 import { getSession } from "@/lib/auth-helpers"
 import { redirect } from "next/navigation"
+import { hasPermission } from "@/lib/permissions"
 
 export default async function DashboardLayout({
   children,
@@ -13,6 +14,11 @@ export default async function DashboardLayout({
 
   if (!session?.user) {
     redirect("/login")
+  }
+
+  // Crew redirected to their workspace — they only see LAPOR SAMA PAKWA
+  if (!hasPermission(session.user.role, "dashboard.view")) {
+    redirect("/workspace/crew")
   }
 
   const user = {

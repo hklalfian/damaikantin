@@ -2,6 +2,7 @@ import { getSession } from "@/lib/auth-helpers"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency } from "@/lib/utils"
+import { hasPermission } from "@/lib/permissions"
 import {
   TrendingUp,
   TrendingDown,
@@ -21,6 +22,11 @@ import { RevenueStreams } from "@/components/dashboard/revenue-streams"
 export default async function DashboardPage() {
   const session = await getSession()
   if (!session?.user) redirect("/login")
+
+  // Crew doesn't have dashboard.view — redirect to their workspace
+  if (!hasPermission(session.user.role, "dashboard.view")) {
+    redirect("/workspace/crew")
+  }
 
   try {
     const now = new Date()
