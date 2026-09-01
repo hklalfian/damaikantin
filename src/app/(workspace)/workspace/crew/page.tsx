@@ -46,10 +46,11 @@ export default async function CrewDashboard() {
     }) : null
 
     const activeLoans = employee?.loans || []
-    const totalDebt = activeLoans.reduce((sum, l) => sum + Number(l.remainingBalance), 0)
+    const jumlahPinjaman = activeLoans.reduce((sum, l) => sum + Number(l.principalAmount), 0)
     const totalPaid = activeLoans.reduce((sum, l) => {
       return sum + l.payments.reduce((s, p) => s + Number(p.amount), 0)
     }, 0)
+    const sisaGaji = employee ? Math.max(0, Number(employee.salary) + Number(employee.bonus || 0) - totalPaid) : 0
 
     return (
       <div className="space-y-6">
@@ -115,29 +116,29 @@ export default async function CrewDashboard() {
             </p>
           </div>
 
-          {/* Active Loan — remaining balance */}
+          {/* Jumlah Pinjaman — total principal */}
           <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-[var(--muted-foreground)]">Sisa Pinjaman</span>
+              <span className="text-sm text-[var(--muted-foreground)]">Jumlah Pinjaman</span>
               <div className="bg-amber-50 text-amber-600 p-2 rounded-md">
                 <CreditCard size={18} />
               </div>
             </div>
             <p className="text-2xl font-bold text-amber-600">
-              {totalDebt > 0 ? formatCurrency(totalDebt) : "Rp 0"}
+              {jumlahPinjaman > 0 ? formatCurrency(jumlahPinjaman) : "Rp 0"}
             </p>
           </div>
 
-          {/* Total Paid */}
+          {/* Sisa Gaji — salary minus loan payments */}
           <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-[var(--muted-foreground)]">Total Dibayar</span>
+              <span className="text-sm text-[var(--muted-foreground)]">Sisa Gaji</span>
               <div className="bg-[#eadfc7]/40 text-[#013434] p-2 rounded-md">
                 <CreditCard size={18} />
               </div>
             </div>
             <p className="text-2xl font-bold text-[#013434]">
-              {totalPaid > 0 ? formatCurrency(totalPaid) : "Rp 0"}
+              {employee ? formatCurrency(sisaGaji) : "Rp 0"}
             </p>
           </div>
         </div>
