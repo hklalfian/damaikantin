@@ -71,34 +71,34 @@
 }
 
 .dark {
-  --background: #072122;
-  --foreground: #eadfc7;
-  --card: #013434;
-  --card-foreground: #eadfc7;
-  --popover: #013434;
-  --popover-foreground: #eadfc7;
-  --primary: #0a5e5e;
+  --background: #eadfc7;
+  --foreground: #072122;
+  --card: #ffffff;
+  --card-foreground: #072122;
+  --popover: #ffffff;
+  --popover-foreground: #072122;
+  --primary: #013434;
   --primary-foreground: #ffffff;
-  --secondary: #0a4a4a;
-  --secondary-foreground: #eadfc7;
-  --muted: #0a4a4a;
-  --muted-foreground: #a8c0c0;
-  --accent: #0a4a4a;
-  --accent-foreground: #eadfc7;
-  --destructive: #ef4444;
+  --secondary: #f2ead5;
+  --secondary-foreground: #072122;
+  --muted: #f2ead5;
+  --muted-foreground: #5a6b6b;
+  --accent: #f2ead5;
+  --accent-foreground: #072122;
+  --destructive: #c53030;
   --destructive-foreground: #ffffff;
-  --border: #0d5555;
-  --input: #0d5555;
-  --ring: #0a5e5e;
+  --border: #d5ceba;
+  --input: #d5ceba;
+  --ring: #013434;
   --sidebar: #072122;
   --sidebar-foreground: #eadfc7;
   --sidebar-border: #0d5555;
   --sidebar-accent: #0a4a4a;
   --sidebar-accent-foreground: #eadfc7;
-  --success: #22c55e;
+  --success: #16a34a;
   --success-foreground: #ffffff;
-  --warning: #fbbf24;
-  --warning-foreground: #072122;
+  --warning: #d97706;
+  --warning-foreground: #ffffff;
 }
 
 body {
@@ -109,10 +109,6 @@ body {
 
 input, textarea, select {
   color: #072122;
-}
-
-.dark input, .dark textarea, .dark select {
-  color: #ffffff;
 }
 
 * {
