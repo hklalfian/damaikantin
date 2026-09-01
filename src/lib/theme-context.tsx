@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext, useEffect, useState } from "react"
+import Script from "next/script"
 
 type Theme = "light" | "dark"
 
@@ -23,7 +24,9 @@ export function useTheme() {
 // immediately, preventing a flash of the wrong theme.
 export function ThemeScript() {
   return (
-    <script
+    <Script
+      id="theme-init"
+      strategy="beforeInteractive"
       dangerouslySetInnerHTML={{
         __html: `
           (function() {
