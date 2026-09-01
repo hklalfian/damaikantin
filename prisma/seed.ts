@@ -208,10 +208,10 @@ async function main() {
   const passwordHash = await bcrypt.hash(defaultPassword, 12)
 
   const owner = await prisma.user.upsert({
-    where: { email: "owner@damai-kantin.com" },
+    where: { email: "owner@damaikantin.com" },
     update: {},
     create: {
-      email: "owner@damai-kantin.com",
+      email: "owner@damaikantin.com",
       name: "Owner Damai",
       password: passwordHash,
       roleId: ownerRole.id,
@@ -220,10 +220,10 @@ async function main() {
   })
 
   const finance = await prisma.user.upsert({
-    where: { email: "finance@damai-kantin.com" },
+    where: { email: "finance@damaikantin.com" },
     update: {},
     create: {
-      email: "finance@damai-kantin.com",
+      email: "finance@damaikantin.com",
       name: "Finance Damai",
       password: passwordHash,
       roleId: financeRole.id,
@@ -232,10 +232,10 @@ async function main() {
   })
 
   const dev = await prisma.user.upsert({
-    where: { email: "dev@damai-kantin.com" },
+    where: { email: "dev@damaikantin.com" },
     update: {},
     create: {
-      email: "dev@damai-kantin.com",
+      email: "dev@damaikantin.com",
       name: "Dev Damai",
       password: passwordHash,
       roleId: devRole.id,
@@ -245,10 +245,10 @@ async function main() {
 
   // Create reliability user
   const reliability = await prisma.user.upsert({
-    where: { email: "reliability@damai-kantin.com" },
+    where: { email: "reliability@damaikantin.com" },
     update: {},
     create: {
-      email: "reliability@damai-kantin.com",
+      email: "reliability@damaikantin.com",
       name: "Reliability Damai",
       password: passwordHash,
       roleId: reliabilityRole.id,
@@ -258,10 +258,10 @@ async function main() {
 
   // Create crew user
   const crew = await prisma.user.upsert({
-    where: { email: "crew@damai-kantin.com" },
+    where: { email: "crew@damaikantin.com" },
     update: {},
     create: {
-      email: "crew@damai-kantin.com",
+      email: "crew@damaikantin.com",
       name: "Crew Damai",
       password: passwordHash,
       roleId: crewRole.id,
@@ -570,9 +570,9 @@ async function main() {
 
   console.log("\n✅ Seed completed successfully!")
   console.log("\nDemo credentials:")
-  console.log("  Owner:  owner@damai-kantin.com")
-  console.log("  Finance: finance@damai-kantin.com")
-  console.log("  Dev:    dev@damai-kantin.com")
+  console.log("  Owner:  owner@damaikantin.com")
+  console.log("  Finance: finance@damaikantin.com")
+  console.log("  Dev:    dev@damaikantin.com")
   console.log("\n⚠️  Change passwords after first login!")
 }
 

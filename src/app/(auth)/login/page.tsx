@@ -173,7 +173,7 @@ function LoginForm() {
                     focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]
                     disabled:opacity-50 disabled:cursor-not-allowed
                     placeholder:text-slate-400 transition-colors"
-                  placeholder="name@damai-kantin.com"
+                  placeholder="name@damaikantin.com"
                 />
               </div>
 
