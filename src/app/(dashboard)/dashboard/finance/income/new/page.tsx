@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -8,10 +8,26 @@ import { createIncomeSchema, type CreateIncomeInput } from "@/modules/finance/fi
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 
+interface BusinessUnit {
+  id: string
+  name: string
+  code: string
+}
+
 export default function NewIncomePage() {
   const router = useRouter()
   const [error, setError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [businessUnits, setBusinessUnits] = useState<BusinessUnit[]>([])
+
+  useEffect(() => {
+    fetch("/api/business-units")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) setBusinessUnits(data.data || [])
+      })
+      .catch(() => {})
+  }, [])
 
   const {
     register,
@@ -97,7 +113,9 @@ export default function NewIncomePage() {
                 className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
               >
                 <option value="">Pilih Business Unit</option>
-                {/* TODO: Load business units from props */}
+                {businessUnits.map((bu) => (
+                  <option key={bu.id} value={bu.id}>{bu.name}</option>
+                ))}
               </select>
               {errors.businessUnitId && (
                 <p className="text-xs text-red-500 mt-1">{errors.businessUnitId.message}</p>
