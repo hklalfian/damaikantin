@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { signOut } from "next-auth/react"
 import { useTheme } from "@/lib/theme-context"
+import { useSidebar } from "@/lib/sidebar-context"
 import {
   LayoutDashboard,
   Users,
@@ -18,6 +19,8 @@ import {
   ChevronRight,
   Zap,
   Truck,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react"
 import Image from "next/image"
 import { useState } from "react"
@@ -71,6 +74,7 @@ function getNavItems(roleGroup: string) {
 export default function WorkspaceSidebar({ user }: WorkspaceSidebarProps) {
   const pathname = usePathname()
   const { theme, toggleTheme } = useTheme()
+  const { collapsed, toggle: toggleSidebar } = useSidebar()
   const [openSections] = useState<Record<string, boolean>>({})
 
   const navItems = getNavItems(user.roleGroup)
@@ -78,71 +82,109 @@ export default function WorkspaceSidebar({ user }: WorkspaceSidebarProps) {
   const isActive = (href: string) => pathname === href
 
   return (
-    <aside className="w-64 bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] flex flex-col h-screen fixed left-0 top-0">
-      {/* Logo */}
-      <div className="p-5 border-b border-[var(--sidebar-border)]">
-        <div className="flex items-center gap-3">
+    <aside className={`${
+      collapsed ? "w-16" : "w-64"
+    } bg-[var(--sidebar)] border-r border-[var(--sidebar-border)] flex flex-col h-screen fixed left-0 top-0 transition-all duration-300 z-20`}>
+      {/* Logo + Collapse Button */}
+      <div className="p-4 border-b border-[var(--sidebar-border)] flex items-center justify-between">
+        <div className="flex items-center gap-3 overflow-hidden">
           <Image
             src="/logo.svg"
             alt="DK"
-            width={40}
-            height={40}
-            className="rounded-lg brightness-0 invert"
+            width={32}
+            height={32}
+            className="rounded-lg flex-shrink-0 brightness-0 invert"
           />
-          <div>
-            <h1 className="text-sm font-bold text-[var(--sidebar-foreground)] tracking-tight" style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}>
-              DAMAI KANTIN
-            </h1>
-            <p className="text-[11px] text-[var(--sidebar-foreground)]/60 mt-0.5">{user.role} Workspace</p>
-          </div>
+          {!collapsed && (
+            <div className="overflow-hidden">
+              <h1
+                className="text-sm font-bold text-[var(--sidebar-foreground)] tracking-tight whitespace-nowrap"
+                style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
+              >
+                DAMAI KANTIN
+              </h1>
+              <p className="text-[11px] text-[var(--sidebar-foreground)]/60 whitespace-nowrap">
+                {user.role} Workspace
+              </p>
+            </div>
+          )}
         </div>
+        <button
+          onClick={toggleSidebar}
+          className="p-1.5 rounded-lg text-[var(--sidebar-foreground)]/60 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)] transition-colors flex-shrink-0"
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
+      <nav className="flex-1 overflow-y-auto p-2 space-y-0.5">
         {navItems.map((item) => (
           <Link
             key={item.href}
             href={item.href}
+            title={collapsed ? item.label : undefined}
             className={`flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
               ${isActive(item.href)
                 ? "bg-[var(--sidebar-accent)] text-[var(--sidebar-accent-foreground)] font-medium"
                 : "text-[var(--sidebar-foreground)]/70 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]"
-              }`}
+              }
+              ${collapsed ? "justify-center" : ""}`}
           >
-            {item.icon}
-            <span className="flex-1">{item.label}</span>
-            {isActive(item.href) && <ChevronRight size={14} className="text-[var(--sidebar-foreground)]/40" />}
+            <span className="flex-shrink-0">{item.icon}</span>
+            {!collapsed && (
+              <>
+                <span className="flex-1">{item.label}</span>
+                {isActive(item.href) && <ChevronRight size={14} className="text-[var(--sidebar-foreground)]/40" />}
+              </>
+            )}
           </Link>
         ))}
       </nav>
 
       {/* Bottom Section */}
-      <div className="p-3 border-t border-[var(--sidebar-border)] space-y-2">
+      <div className="p-2 border-t border-[var(--sidebar-border)] space-y-2">
+        {/* Dark Mode Toggle */}
         <button
           onClick={toggleTheme}
-          className="w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
-            text-[var(--sidebar-foreground)]/70 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]"
+          title={collapsed ? (theme === "dark" ? "Light Mode" : "Dark Mode") : undefined}
+          className={`${
+            collapsed ? "justify-center" : ""
+          } w-full flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors
+            text-[var(--sidebar-foreground)]/70 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]`}
         >
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-          <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>
+          {!collapsed && <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>}
         </button>
 
-        <div className="flex items-center justify-between px-3 py-2 bg-[var(--sidebar-accent)]/50 rounded-lg">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-[var(--sidebar-foreground)] truncate">
-              {user.name}
-            </p>
-            <p className="text-xs text-[var(--sidebar-foreground)]/60 truncate">{user.role}</p>
-          </div>
+        {/* User Info */}
+        {collapsed ? (
           <button
             onClick={() => signOut({ callbackUrl: "/login" })}
-            className="p-2 text-[var(--sidebar-foreground)]/60 hover:text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-accent)] rounded-lg transition-colors"
             title="Logout"
+            className="w-full flex items-center justify-center px-2 py-2 bg-[var(--sidebar-accent)]/50 rounded-lg
+              text-[var(--sidebar-foreground)]/60 hover:text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-accent)] transition-colors"
           >
             <LogOut size={16} />
           </button>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between px-3 py-2 bg-[var(--sidebar-accent)]/50 rounded-lg">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-[var(--sidebar-foreground)] truncate">
+                {user.name}
+              </p>
+              <p className="text-xs text-[var(--sidebar-foreground)]/60 truncate">{user.role}</p>
+            </div>
+            <button
+              onClick={() => signOut({ callbackUrl: "/login" })}
+              className="p-2 text-[var(--sidebar-foreground)]/60 hover:text-[var(--sidebar-foreground)] hover:bg-[var(--sidebar-accent)] rounded-lg transition-colors"
+              title="Logout"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   )
