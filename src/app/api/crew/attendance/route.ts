@@ -15,12 +15,7 @@ function getStatusFromClockIn(clockIn: Date): string {
   const minute = clockIn.getMinutes()
   const timeInMinutes = hour * 60 + minute
 
-  const startMinutes = 7 * 60 + 45   // 07:45 = 465
-  const lateMinutes = 8 * 60 + 16     // 08:16 = 496
-  const veryLateMinutes = 8 * 60 + 46 // 08:46 = 526
-  const absentMinutes = 9 * 60 + 16   // 09:16 = 556
-
-  if (timeInMinutes < startMinutes) return "EARLY"
+  if (timeInMinutes < 7 * 60 + 45) return "ON_TIME"
   if (timeInMinutes <= 8 * 60 + 15) return "ON_TIME"
   if (timeInMinutes <= 8 * 60 + 45) return "LATE"
   if (timeInMinutes <= 9 * 60 + 15) return "VERY_LATE"
@@ -51,9 +46,9 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  // Get all attendance records for this month
-  const startDate = new Date(year, month - 1, 1)
-  const endDate = new Date(year, month, 0, 23, 59, 59)
+  // Get all attendance records for this month — use UTC to match stored dates
+  const startDate = new Date(Date.UTC(year, month - 1, 1))
+  const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59))
 
   const records = await prisma.attendance.findMany({
     where: {
@@ -105,21 +100,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Profil karyawan tidak ditemukan" }, { status: 404 })
   }
 
-  // Check if already clocked in today
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const tomorrow = new Date(today)
-  tomorrow.setDate(tomorrow.getDate() + 1)
+  // Check if already clocked in today — use UTC date to avoid timezone drift
+  const now = new Date()
+  const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+  const todayUtcStr = todayUtc.toISOString().slice(0, 10) // e.g. "2026-09-01"
 
   const existing = await prisma.attendance.findFirst({
     where: {
       employeeId: employee.id,
-      attendanceDate: { gte: today, lt: tomorrow },
+      attendanceDate: todayUtc,
     },
   })
 
   if (existing) {
-    // If already clocked out, allow clock out again
+    // Clock out action
     const body = await request.json().catch(() => ({}))
 
     if (body.action === "clock_out" && existing.clockOut) {
@@ -129,7 +123,7 @@ export async function POST(request: NextRequest) {
     if (body.action === "clock_out" && !existing.clockOut) {
       const updated = await prisma.attendance.update({
         where: { id: existing.id },
-        data: { clockOut: new Date() },
+        data: { clockOut: now },
       })
       return NextResponse.json({ success: true, data: updated })
     }
@@ -137,26 +131,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Anda sudah melakukan absensi hari ini", existingId: existing.id }, { status: 400 })
   }
 
-  // Clock in
-  const now = new Date()
+  // Clock in — determine status based on local time
   const clockInTime = now
-
-  // Determine status based on time
   const attendanceStatus = getStatusFromClockIn(clockInTime)
 
-  // Map to AttendanceStatus enum
   let status: "PRESENT" | "LATE" | "ABSENT" = "PRESENT"
   if (attendanceStatus === "LATE" || attendanceStatus === "VERY_LATE") status = "LATE"
   if (attendanceStatus === "ABSENT") status = "ABSENT"
 
-  // Build notes with time info
   const timeStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
   const notes = `Absen masuk: ${timeStr} • Status: ${attendanceStatus}`
 
   const attendance = await prisma.attendance.create({
     data: {
       employeeId: employee.id,
-      attendanceDate: today,
+      attendanceDate: todayUtc,
       clockIn: clockInTime,
       status,
       notes,

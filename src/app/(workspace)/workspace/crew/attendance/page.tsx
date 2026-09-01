@@ -102,6 +102,7 @@ export default function CrewAttendancePage() {
   function getStatusColor(status: string): string {
     switch (status) {
       case "ON_TIME":
+      case "PRESENT":
         return "bg-emerald-100 border-emerald-300 text-emerald-700"
       case "LATE":
         return "bg-yellow-100 border-yellow-300 text-yellow-700"
@@ -109,10 +110,6 @@ export default function CrewAttendancePage() {
         return "bg-red-100 border-red-300 text-red-700"
       case "ABSENT":
         return "bg-gray-800 border-gray-900 text-white"
-      case "PRESENT":
-        return "bg-emerald-100 border-emerald-300 text-emerald-700"
-      case "LATE":
-        return "bg-yellow-100 border-yellow-300 text-yellow-700"
       case "LEAVE":
         return "bg-blue-100 border-blue-300 text-blue-700"
       case "SICK":
@@ -125,10 +122,10 @@ export default function CrewAttendancePage() {
   function getStatusLabel(status: string): string {
     switch (status) {
       case "ON_TIME": return "Hadir Tepat Waktu"
+      case "PRESENT": return "Hadir"
       case "LATE": return "Terlambat"
       case "VERY_LATE": return "Sangat Terlambat"
       case "ABSENT": return "Tidak Hadir"
-      case "PRESENT": return "Hadir"
       case "LEAVE": return "Cuti"
       case "SICK": return "Sakit"
       default: return "-"
@@ -147,13 +144,14 @@ export default function CrewAttendancePage() {
 
   const dayNames = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"]
 
-  // Check if already clocked in today
-  const todayRecord = records.find((r) => {
-    const recordDate = new Date(r.date)
-    return recordDate.getDate() === today.getDate() &&
-           recordDate.getMonth() === today.getMonth() &&
-           recordDate.getFullYear() === today.getFullYear()
-  })
+  // Extract YYYY-MM-DD from date string or Date — avoids timezone drift
+  function toDateStr(val: string | Date): string {
+    const s = typeof val === "string" ? val : val.toISOString()
+    return s.slice(0, 10) // "2026-09-01" from ISO string
+  }
+
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const todayRecord = records.find((r) => toDateStr(r.date) === todayStr)
 
   const hasClockedInToday = !!todayRecord
 
@@ -305,12 +303,8 @@ export default function CrewAttendancePage() {
                 const isFuture = date > today
 
                 // Find attendance record for this day
-                const record = records.find((r) => {
-                  const recordDate = new Date(r.date)
-                  return recordDate.getDate() === day &&
-                         recordDate.getMonth() === currentMonth - 1 &&
-                         recordDate.getFullYear() === currentYear
-                })
+                const targetStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+                const record = records.find((r) => toDateStr(r.date) === targetStr)
 
                 let bgColor = "bg-gray-50 border-gray-200 text-gray-400"
                 let statusLabel = "-"
