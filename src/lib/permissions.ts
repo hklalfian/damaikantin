@@ -177,8 +177,10 @@ export const ROLE_GROUP_PERMISSIONS: Record<RoleGroup, Permission[]> = {
     PERMISSIONS.USERS_VIEW,
     PERMISSIONS.USERS_CREATE,
     PERMISSIONS.USERS_EDIT,
+    PERMISSIONS.USERS_DISABLE,
     PERMISSIONS.AUDIT_VIEW,
     PERMISSIONS.SETTINGS_VIEW,
+    PERMISSIONS.SETTINGS_MANAGE,
     PERMISSIONS.REPORT_SUBMIT,
     PERMISSIONS.REPORT_VIEW_OWN,
     PERMISSIONS.REPORT_VIEW_ALL,
@@ -274,7 +276,8 @@ export function canManageRole(actorRole: string, targetRole: string): boolean {
   const targetGroup = ROLE_GROUPS[targetRole] || ROLE_GROUPS[targetRole as keyof typeof ROLE_GROUPS]
 
   if (!actorGroup || !targetGroup) return false
-  if (actorGroup === "OWNER") return true
+  // Owner, Finance, and Developer can manage all roles
+  if (actorGroup === "OWNER" || actorGroup === "FINANCE" || actorGroup === "DEV") return true
 
   const actorIdx = ROLE_HIERARCHY.indexOf(actorGroup)
   const targetIdx = ROLE_HIERARCHY.indexOf(targetGroup)

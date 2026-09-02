@@ -187,12 +187,22 @@ export default async function DashboardPage() {
       },
     ]
 
+    // Personalized welcome messages based on role
+    const role = session.user.role
+    const welcomeMessages: Record<string, string> = {
+      OWNER: "Welcome back Mr. Muzakkir! whats next in your mind??",
+      FINANCE: "Welcome back Mr. Joel! this is your dashboard! thankyou for everything.",
+      DEVELOPER: ">_< why you come back here Mr. Haikal?",
+      DEV: ">_< why you come back here Mr. Haikal?",
+    }
+    const welcomeMessage = welcomeMessages[role] || `Welcome back, ${session.user.name}!`
+
     return (
       <div className="space-y-6">
         {/* Welcome */}
         <div>
           <h1 className="text-2xl font-bold text-[var(--foreground)]">
-            Welcome back, {session.user.name}
+            {welcomeMessage}
           </h1>
         </div>
 
