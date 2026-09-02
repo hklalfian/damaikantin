@@ -4,15 +4,17 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 
 interface RevenueChartProps {
   data: { month: string; revenue: number; expense: number }[]
+  title?: string
+  subtitle?: string
 }
 
-export function RevenueChart({ data }: RevenueChartProps) {
+export function RevenueChart({ data, title = "Revenue Growth", subtitle = "Monthly trend" }: RevenueChartProps) {
   return (
     <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="text-lg font-semibold text-[var(--foreground)]">Revenue Growth</h3>
-          <p className="text-sm text-[var(--muted-foreground)]">Monthly trend</p>
+          <h3 className="text-lg font-semibold text-[var(--foreground)]">{title}</h3>
+          <p className="text-sm text-[var(--muted-foreground)]">{subtitle}</p>
         </div>
       </div>
       <div className="h-72">

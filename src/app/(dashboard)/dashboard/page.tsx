@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
-import { getDashboardStats, getCached6MonthSeries } from "@/lib/queries"
+import { getDashboardStats } from "@/lib/queries"
 import {
   TrendingUp,
   TrendingDown,
@@ -11,11 +11,6 @@ import {
   Users,
   Package,
   Activity,
-  Coffee,
-  ShoppingBag,
-  Fish,
-  Car,
-  Waves,
 } from "lucide-react"
 import { RevenueChart } from "@/components/dashboard/revenue-chart"
 import { RevenueStreams } from "@/components/dashboard/revenue-streams"
@@ -108,15 +103,47 @@ export default async function DashboardPage() {
       color: categoryMap[key]?.color || "#64748b",
     }))
 
-    // Chart data — lightweight aggregate cached for 5 minutes (historical
-    // months never change, so this is safe and removes the heavy $queryRaw).
-    const last6MonthsData = await getCached6MonthSeries()
+    // Chart data — daily income/expense for the current month
+    const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
+    const currentMonthName = monthNames[now.getMonth()]
+    const currentYear = now.getFullYear()
+    const endOfMonth = new Date(currentYear, now.getMonth() + 1, 0, 23, 59, 59)
 
-    const chartData = (last6MonthsData as { month: string; revenue: unknown; expense: unknown }[]).map((d) => ({
-      month: d.month,
-      revenue: Number(d.revenue) || 0,
-      expense: Number(d.expense) || 0,
-    }))
+    const dailyData = await prisma.$queryRaw<{ day: number; revenue: unknown; expense: unknown }[]>`
+      SELECT
+        EXTRACT(DAY FROM "transactionDate")::int as day,
+        SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END) as revenue,
+        SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END) as expense
+      FROM (
+        SELECT amount, "transactionDate", 'INCOME' as type FROM "Income"
+        WHERE status = 'ACTIVE'
+          AND "transactionDate" >= ${startOfMonth}
+          AND "transactionDate" <= ${endOfMonth}
+      UNION ALL
+        SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense"
+        WHERE status = 'ACTIVE'
+          AND "transactionDate" >= ${startOfMonth}
+          AND "transactionDate" <= ${endOfMonth}
+      ) combined
+      GROUP BY EXTRACT(DAY FROM "transactionDate")
+      ORDER BY day
+    `
+
+    // Fill in missing days with 0 values
+    const daysInMonth = new Date(currentYear, now.getMonth() + 1, 0).getDate()
+    const currentDay = now.getDate()
+    const chartData = Array.from({ length: currentDay }, (_, i) => {
+      const day = i + 1
+      const found = dailyData.find((d) => d.day === day)
+      return {
+        month: day.toString(),
+        revenue: found ? Number(found.revenue) || 0 : 0,
+        expense: found ? Number(found.expense) || 0 : 0,
+      }
+    })
+
+    const chartTitle = `Revenue Growth - ${currentMonthName} ${currentYear}`
+    const chartSubtitle = `${currentDay} dari ${daysInMonth} hari`
 
     const kpis = [
       {
@@ -226,7 +253,7 @@ export default async function DashboardPage() {
 
         {/* Revenue Chart + Revenue Streams */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <RevenueChart data={chartData} />
+          <RevenueChart data={chartData} title={chartTitle} subtitle={chartSubtitle} />
           <RevenueStreams streams={revenueStreams} />
         </div>
 
