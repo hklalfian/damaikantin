@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
+import { getDashboardStats, getCached6MonthSeries } from "@/lib/queries"
 import {
   TrendingUp,
   TrendingDown,
@@ -30,54 +31,10 @@ export default async function DashboardPage() {
 
   try {
     const now = new Date()
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
 
-    const [
-      dailyIncome,
-      dailyExpense,
-      monthlyIncome,
-      monthlyExpense,
-      totalEmployees,
-      activeAssets,
-      pendingLoans,
-      monthlyIncomeByBusinessUnit,
-      last6MonthsData,
-    ] = await Promise.all([
-      prisma.income.aggregate({
-        _sum: { amount: true },
-        where: {
-          transactionDate: { gte: startOfDay },
-          status: "ACTIVE",
-        },
-      }),
-      prisma.expense.aggregate({
-        _sum: { amount: true },
-        where: {
-          transactionDate: { gte: startOfDay },
-          status: "ACTIVE",
-        },
-      }),
-      prisma.income.aggregate({
-        _sum: { amount: true },
-        where: {
-          transactionDate: { gte: startOfMonth },
-          status: "ACTIVE",
-        },
-      }),
-      prisma.expense.aggregate({
-        _sum: { amount: true },
-        where: {
-          transactionDate: { gte: startOfMonth },
-          status: "ACTIVE",
-        },
-      }),
-      prisma.employee.count({ where: { employmentStatus: "ACTIVE" } }),
-      prisma.asset.count({ where: { status: "ACTIVE" } }),
-      prisma.employeeLoan.count({
-        where: { status: { in: ["ACTIVE", "PARTIALLY_PAID", "APPROVED"] } },
-      }),
-      // Revenue by business unit this month
+    const stats = await Promise.all([
+      getDashboardStats(),
       prisma.income.groupBy({
         by: ["businessUnitId"],
         _sum: { amount: true },
@@ -86,33 +43,27 @@ export default async function DashboardPage() {
           status: "ACTIVE",
         },
       }),
-      // Last 6 months data for chart
-      prisma.$queryRaw`
-        SELECT 
-          TO_CHAR("transactionDate", 'Mon') as month,
-          SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END) as revenue,
-          SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END) as expense
-        FROM (
-          SELECT amount, "transactionDate", 'INCOME' as type FROM "Income" WHERE status = 'ACTIVE' AND "transactionDate" >= NOW() - INTERVAL '6 months'
-          UNION ALL
-          SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense" WHERE status = 'ACTIVE' AND "transactionDate" >= NOW() - INTERVAL '6 months'
-        ) combined
-        GROUP BY TO_CHAR("transactionDate", 'Mon'), DATE_TRUNC('month', "transactionDate")
-        ORDER BY DATE_TRUNC('month', "transactionDate")
-      `,
     ])
+    const dashboardStats = stats[0]
+    const monthlyIncomeByBusinessUnit = stats[1]
 
-    // Fetch business unit names
-    const businessUnits = await prisma.businessUnit.findMany({
-      select: { id: true, name: true, code: true },
-    })
-
-    const dailyIncomeTotal = Number(dailyIncome._sum.amount || 0)
-    const dailyExpenseTotal = Number(dailyExpense._sum.amount || 0)
+    const {
+      dailyIncomeTotal,
+      dailyExpenseTotal,
+      monthlyIncomeTotal,
+      monthlyExpenseTotal,
+    } = {
+      dailyIncomeTotal: dashboardStats.dailyIncome,
+      dailyExpenseTotal: dashboardStats.dailyExpense,
+      monthlyIncomeTotal: dashboardStats.monthlyIncome,
+      monthlyExpenseTotal: dashboardStats.monthlyExpense,
+    }
     const dailyNet = dailyIncomeTotal - dailyExpenseTotal
-    const monthlyIncomeTotal = Number(monthlyIncome._sum.amount || 0)
-    const monthlyExpenseTotal = Number(monthlyExpense._sum.amount || 0)
     const monthlyNet = monthlyIncomeTotal - monthlyExpenseTotal
+    const totalEmployees = dashboardStats.totalEmployees
+    const activeAssets = dashboardStats.activeAssets
+    const pendingLoans = dashboardStats.pendingLoans
+    const businessUnits = dashboardStats.businessUnits
 
     // Map business unit IDs to category groups
     const categoryMap: Record<string, { label: string; icon: string; color: string }> = {
@@ -157,8 +108,11 @@ export default async function DashboardPage() {
       color: categoryMap[key]?.color || "#64748b",
     }))
 
-    // Chart data
-    const chartData = (last6MonthsData as any[]).map((d) => ({
+    // Chart data — lightweight aggregate cached for 5 minutes (historical
+    // months never change, so this is safe and removes the heavy $queryRaw).
+    const last6MonthsData = await getCached6MonthSeries()
+
+    const chartData = (last6MonthsData as { month: string; revenue: unknown; expense: unknown }[]).map((d) => ({
       month: d.month,
       revenue: Number(d.revenue) || 0,
       expense: Number(d.expense) || 0,

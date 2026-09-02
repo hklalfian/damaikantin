@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { getApiUser, getBusinessUnitScopeFilter, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 import { createIncomeSchema } from "@/modules/finance/finance.validation"
+import { logAudit } from "@/lib/audit"
+import { invalidateFinanceCaches } from "@/lib/mutations"
 
 export async function POST(request: NextRequest) {
   const user = await getApiUser()
@@ -37,19 +39,20 @@ export async function POST(request: NextRequest) {
       include: { businessUnit: true },
     })
 
-    // Create audit log
-    await prisma.auditLog.create({
-      data: {
-        userId: user.id,
-        action: "CREATE",
-        module: "finance",
-        recordType: "Income",
-        recordId: income.id,
-        newValue: income,
-        ipAddress: getClientIp(request),
-        userAgent: getUserAgent(request),
-      },
+    // Audit log — non-blocking, written after the response is sent
+    logAudit({
+      userId: user.id,
+      action: "CREATE",
+      module: "finance",
+      recordType: "Income",
+      recordId: income.id,
+      newValue: income,
+      ipAddress: getClientIp(request),
+      userAgent: getUserAgent(request),
     })
+
+    // Keep cached KPIs fresh
+    invalidateFinanceCaches()
 
     return NextResponse.json({ success: true, data: income }, { status: 201 })
   } catch (error) {

@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { getBusinessUnits } from "@/lib/queries"
 import AddEmployeeForm from "@/components/add-employee-form"
 
 export default async function NewEmployeePage() {
@@ -13,9 +14,7 @@ export default async function NewEmployeePage() {
     redirect("/dashboard")
   }
 
-  const businessUnits = await prisma.businessUnit.findMany({
-    orderBy: { name: "asc" },
-  })
+  const businessUnits = await getBusinessUnits()
 
   return <AddEmployeeForm businessUnits={businessUnits} />
 }

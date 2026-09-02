@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
+import { getBusinessUnits } from "@/lib/queries"
 import { TrendingUp, TrendingDown, Wallet } from "lucide-react"
 
 export default async function CashflowPage({
@@ -41,7 +42,7 @@ export default async function CashflowPage({
         transactionDate: { gte: startOfDay, lte: endOfDay },
       },
     }),
-    prisma.businessUnit.findMany({ orderBy: { name: "asc" } }),
+    getBusinessUnits(),
   ])
 
   const totalIncome = Number(incomeResult._sum.amount || 0)

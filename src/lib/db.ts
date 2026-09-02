@@ -1,24 +1,20 @@
 import { PrismaClient } from "@prisma/client"
 
-// Singleton pattern for Prisma client
-// In development, reuse the client across HMR to prevent connection exhaustion
-// In production, create a new client for each invocation (serverless)
+// Singleton pattern for Prisma client.
+// IMPORTANT (serverless/Vercel): always reuse a single PrismaClient per process.
+// Creating a new client per request opens a new connection pool every time,
+// which exhausts Postgres connections and adds ~50-200ms latency per request.
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
 }
 
-function createClient(): PrismaClient {
-  return new PrismaClient({
+export const prisma: PrismaClient =
+  globalForPrisma.prisma ??
+  (globalForPrisma.prisma = new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-  })
-}
+  }))
 
-export function createPrismaClient() {
-  return createClient()
+// Kept for backward compatibility (returns the same shared instance)
+export function createPrismaClient(): PrismaClient {
+  return prisma
 }
-
-// Export singleton for convenience - works for most use cases
-export const prisma =
-  process.env.NODE_ENV === "production"
-    ? createClient()
-    : globalForPrisma.prisma ?? (globalForPrisma.prisma = createClient())

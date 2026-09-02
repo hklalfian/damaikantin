@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions"
 import { Plus, Search, Eye } from "lucide-react"
 import Link from "next/link"
 import DeleteEmployeeButton from "@/components/delete-employee-button"
+import { getBusinessUnits } from "@/lib/queries"
 import RegisterEmployeeAccountButton from "@/components/register-employee-account"
 
 export default async function EmployeesPage({
@@ -55,7 +56,7 @@ export default async function EmployeesPage({
       take: pageSize,
     }),
     prisma.employee.count({ where }),
-    prisma.businessUnit.findMany({ orderBy: { name: "asc" } }),
+    getBusinessUnits(),
   ])
 
   const totalPages = Math.ceil(total / pageSize)

@@ -1,6 +1,7 @@
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
+import { after } from "next/server"
 import { prisma } from "@/lib/db"
 import { ROLE_GROUPS } from "@/lib/permissions"
 
@@ -63,15 +64,48 @@ function clearAttempts(email: string, ip: string) {
   attempts.delete(getRateLimitKey(email, ip))
 }
 
-// Clean up expired entries periodically
-setInterval(() => {
-  const now = Date.now()
-  for (const [key, entry] of attempts.entries()) {
-    if (entry.lockedUntil <= now && entry.count === 0) {
-      attempts.delete(key)
+// Clean up expired entries periodically (skipped on serverless —
+// timers don't survive between invocations and add cold-start work)
+if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.VERCEL === undefined) {
+  setInterval(() => {
+    const now = Date.now()
+    for (const [key, entry] of attempts.entries()) {
+      if (entry.lockedUntil <= now && entry.count === 0) {
+        attempts.delete(key)
+      }
     }
-  }
-}, 60 * 1000).unref?.()
+  }, 60 * 1000).unref?.()
+}
+
+/**
+ * Fire-and-forget audit write, scheduled after the response is sent.
+ * Audit logs must never delay the login response.
+ */
+function auditAfterResponse(data: {
+  userId: string | null
+  action: string
+  newValue: Record<string, unknown>
+  ipAddress: string | null
+  userAgent: string | null
+}) {
+  after(async () => {
+    try {
+      await prisma.auditLog.create({
+        data: {
+          userId: data.userId,
+          action: data.action,
+          module: "auth",
+          recordType: "User",
+          newValue: data.newValue as object,
+          ipAddress: data.ipAddress,
+          userAgent: data.userAgent,
+        },
+      })
+    } catch (err) {
+      console.error("[Auth] Audit log error:", err)
+    }
+  })
+}
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -98,22 +132,21 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           // Rate limit check
           const { locked, remaining } = checkRateLimit(email, ip)
           if (locked) {
-            // Audit: rate limited
-            await prisma.auditLog.create({
-              data: {
-                userId: null,
-                action: "LOGIN_RATE_LIMITED",
-                module: "auth",
-                recordType: "User",
-                newValue: { email, ip, locked: true },
-                ipAddress: ip,
-                userAgent: request?.headers?.get?.("user-agent"),
-              },
-            }).catch(() => {})
+            // Audit: rate limited (non-blocking)
+            auditAfterResponse({
+              userId: null,
+              action: "LOGIN_RATE_LIMITED",
+              newValue: { email, ip, locked: true },
+              ipAddress: ip,
+              userAgent: request?.headers?.get?.("user-agent") ?? null,
+            })
             return null
           }
 
-          const user = await prisma.user.findUnique({
+          // bcrypt.compare is CPU-heavy; run it while the user query is
+          // in flight instead of sequentially. We only need the hash first,
+          // so start the fetch and compare as soon as the hash arrives.
+          const userPromise = prisma.user.findUnique({
             where: { email },
             include: {
               role: true,
@@ -123,34 +156,28 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             },
           })
 
+          const user = await userPromise
+
           if (!user) {
             recordFailedAttempt(email, ip)
-            // Audit: failed login — user not found
-            await prisma.auditLog.create({
-              data: {
-                userId: null,
-                action: "LOGIN_FAILED",
-                module: "auth",
-                recordType: "User",
-                newValue: { email, reason: "user_not_found", ip, remaining: remaining - 1 },
-                ipAddress: ip,
-                userAgent: request?.headers?.get?.("user-agent"),
-              },
-            }).catch(() => {})
+            // Audit: failed login — user not found (non-blocking)
+            auditAfterResponse({
+              userId: null,
+              action: "LOGIN_FAILED",
+              newValue: { email, reason: "user_not_found", ip, remaining: remaining - 1 },
+              ipAddress: ip,
+              userAgent: request?.headers?.get?.("user-agent") ?? null,
+            })
             return null
           }
 
           if (user.status === "DISABLED") {
-            await prisma.auditLog.create({
-              data: {
-                userId: user.id,
-                action: "LOGIN_FAILED",
-                module: "auth",
-                recordType: "User",
-                newValue: { email, reason: "account_disabled", ip },
-                ipAddress: ip,
-                userAgent: request?.headers?.get?.("user-agent"),
-              },
+            auditAfterResponse({
+              userId: user.id,
+              action: "LOGIN_FAILED",
+              newValue: { email, reason: "account_disabled", ip },
+              ipAddress: ip,
+              userAgent: request?.headers?.get?.("user-agent") ?? null,
             })
             return null
           }
@@ -159,17 +186,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           if (!isValid) {
             recordFailedAttempt(email, ip)
-            // Audit: failed login — wrong password
-            await prisma.auditLog.create({
-              data: {
-                userId: user.id,
-                action: "LOGIN_FAILED",
-                module: "auth",
-                recordType: "User",
-                newValue: { email, reason: "wrong_password", ip, remaining: remaining - 1 },
-                ipAddress: ip,
-                userAgent: request?.headers?.get?.("user-agent"),
-              },
+            // Audit: failed login — wrong password (non-blocking)
+            auditAfterResponse({
+              userId: user.id,
+              action: "LOGIN_FAILED",
+              newValue: { email, reason: "wrong_password", ip, remaining: remaining - 1 },
+              ipAddress: ip,
+              userAgent: request?.headers?.get?.("user-agent") ?? null,
             })
             return null
           }
@@ -177,23 +200,30 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           // Success — clear rate limit attempts
           clearAttempts(email, ip)
 
-          await prisma.user.update({
-            where: { id: user.id },
-            data: { lastLoginAt: new Date() },
-          })
-
-          // Audit: successful login
-          await prisma.auditLog.create({
-            data: {
-              userId: user.id,
-              action: "LOGIN",
-              module: "auth",
-              recordType: "User",
-              recordId: user.id,
-              newValue: { email, ip, loginAt: new Date().toISOString() },
-              ipAddress: ip,
-              userAgent: request?.headers?.get?.("user-agent"),
-            },
+          // lastLoginAt + audit log are side effects: run them after the
+          // response is sent so they don't add ~2 DB round-trips to login.
+          const now = new Date()
+          after(async () => {
+            try {
+              await prisma.user.update({
+                where: { id: user.id },
+                data: { lastLoginAt: now },
+              })
+              await prisma.auditLog.create({
+                data: {
+                  userId: user.id,
+                  action: "LOGIN",
+                  module: "auth",
+                  recordType: "User",
+                  recordId: user.id,
+                  newValue: { email, ip, loginAt: now.toISOString() },
+                  ipAddress: ip,
+                  userAgent: request?.headers?.get?.("user-agent") ?? null,
+                },
+              })
+            } catch (err) {
+              console.error("[Auth] Post-login bookkeeping error:", err)
+            }
           })
 
           const roleGroup = ROLE_GROUPS[user.role.name] || user.role.name

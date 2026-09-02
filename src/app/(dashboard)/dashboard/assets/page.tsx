@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
+import { getBusinessUnits } from "@/lib/queries"
 import { Plus, Search } from "lucide-react"
 
 export default async function AssetsPage({
@@ -45,7 +46,7 @@ export default async function AssetsPage({
       take: pageSize,
     }),
     prisma.asset.count({ where }),
-    prisma.businessUnit.findMany({ orderBy: { name: "asc" } }),
+    getBusinessUnits(),
   ])
 
   const totalPages = Math.ceil(total / pageSize)

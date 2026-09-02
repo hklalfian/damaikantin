@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
+import { getBusinessUnits } from "@/lib/queries"
 import { Plus, Search, Filter } from "lucide-react"
 import Link from "next/link"
 
@@ -48,7 +49,7 @@ export default async function IncomePage({
       take: pageSize,
     }),
     prisma.income.count({ where }),
-    prisma.businessUnit.findMany({ orderBy: { name: "asc" } }),
+    getBusinessUnits(),
   ])
 
   const totalPages = Math.ceil(total / pageSize)

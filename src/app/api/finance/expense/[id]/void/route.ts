@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { logAudit } from "@/lib/audit"
+import { invalidateFinanceCaches } from "@/lib/mutations"
 
 // POST /api/finance/expense/[id]/void
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -32,19 +34,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       data: { status: "VOIDED" },
     })
 
-    await prisma.auditLog.create({
-      data: {
-        userId: (session.user as { id: string }).id,
-        action: "VOID",
-        module: "finance",
-        recordType: "Expense",
-        recordId: expense.id,
-        oldValue: { status: expense.status, amount: expense.amount },
-        newValue: { status: "VOIDED" },
-        ipAddress: request.headers.get("x-forwarded-for"),
-        userAgent: request.headers.get("user-agent"),
-      },
+    // Audit log — non-blocking, written after the response is sent
+    logAudit({
+      userId: (session.user as { id: string }).id,
+      action: "VOID",
+      module: "finance",
+      recordType: "Expense",
+      recordId: expense.id,
+      oldValue: { status: expense.status, amount: expense.amount },
+      newValue: { status: "VOIDED" },
+      ipAddress: request.headers.get("x-forwarded-for"),
+      userAgent: request.headers.get("user-agent"),
     })
+
+    // Keep cached KPIs fresh
+    invalidateFinanceCaches()
 
     return NextResponse.json({ success: true, data: updated })
   } catch (error) {

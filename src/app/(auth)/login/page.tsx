@@ -35,18 +35,10 @@ function LoginForm() {
         return
       }
 
-      // Fetch session to determine role-based redirect
-      const res = await fetch("/api/auth/session")
-      const session = await res.json()
-      const userRole = session?.user?.role || ""
-
-      // Crew goes to their workspace, everyone else to dashboard
-      const roleGroup = ["CREW"].includes(userRole) ? "CREW" : userRole
-      if (roleGroup === "CREW") {
-        router.push("/workspace/crew")
-      } else {
-        router.push(callbackUrl)
-      }
+      // Route by callbackUrl alone — the dashboard/workspace layouts already
+      // redirect CREW to their workspace server-side. This skips an extra
+      // /api/auth/session round-trip before redirecting (faster login).
+      router.push(callbackUrl)
       router.refresh()
     } catch {
       setError("Terjadi kesalahan. Silakan coba lagi.")
