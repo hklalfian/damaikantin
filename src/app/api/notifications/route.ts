@@ -30,37 +30,42 @@ export async function GET(request: NextRequest) {
   }
   if (unreadOnly) where.isRead = false
 
-  const [items, unreadCount, total] = await Promise.all([
-    prisma.notification.findMany({
-      where,
-      include: {
-        report: {
-          select: {
-            id: true,
-            title: true,
-            type: true,
-            priority: true,
-            content: true,
-            status: true,
-            businessUnit: { select: { name: true } },
-            author: { select: { name: true } },
+  try {
+    const [items, unreadCount, total] = await Promise.all([
+      prisma.notification.findMany({
+        where,
+        include: {
+          report: {
+            select: {
+              id: true,
+              title: true,
+              type: true,
+              priority: true,
+              content: true,
+              status: true,
+              businessUnit: { select: { name: true } },
+              author: { select: { name: true } },
+            },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
-    prisma.notification.count({
-      where: { ...where, isRead: false },
-    }),
-    prisma.notification.count({ where }),
-  ])
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.notification.count({
+        where: { ...where, isRead: false },
+      }),
+      prisma.notification.count({ where }),
+    ])
 
-  return NextResponse.json({
-    success: true,
-    data: { items, unreadCount, total, page, pageSize, totalPages: Math.ceil(total / pageSize) },
-  })
+    return NextResponse.json({
+      success: true,
+      data: { items, unreadCount, total, page, pageSize, totalPages: Math.ceil(total / pageSize) },
+    })
+  } catch (error) {
+    console.error("[Notifications] Error:", error)
+    return NextResponse.json({ success: true, data: { items: [], unreadCount: 0, total: 0, page, pageSize, totalPages: 0 } })
+  }
 }
 
 // PATCH /api/notifications — Mark notifications as read
