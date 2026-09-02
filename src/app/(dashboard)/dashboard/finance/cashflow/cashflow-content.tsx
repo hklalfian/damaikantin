@@ -53,6 +53,7 @@ export default function CashflowContent({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [businessUnits, setBusinessUnits] = useState<BusinessUnit[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions)
+  const [selectedExpenseBU, setSelectedExpenseBU] = useState("")
 
   useEffect(() => {
     fetch("/api/business-units")
@@ -100,6 +101,7 @@ export default function CashflowContent({
     handleSubmit: handleSubmitExpense,
     formState: { errors: expenseErrors },
     reset: resetExpense,
+    watch: watchExpense,
   } = useForm<CreateExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
     defaultValues: {
@@ -108,6 +110,29 @@ export default function CashflowContent({
       businessUnitId: businessUnitId || "",
     },
   })
+
+  // Watch the business unit selection for expense form
+  const watchedExpenseBU = watchExpense("businessUnitId")
+
+  // Get categories based on selected business unit
+  const getExpenseCategories = (buId: string) => {
+    const selectedUnit = businessUnits.find((bu) => bu.id === buId)
+    const code = selectedUnit?.code || ""
+
+    if (code === "CAFE_DAPUR") {
+      return [
+        { value: "Penjualan LUNA via Fikram", label: "Penjualan LUNA via Fikram" },
+        { value: "Penjualan Malam via Jabar", label: "Penjualan Malam via Jabar" },
+      ]
+    }
+    // Default categories for other business units
+    return [
+      { value: "Belanja via Ratana", label: "Belanja via Ratana" },
+      { value: "Belanja via Mr. Joel", label: "Belanja via Mr. Joel" },
+    ]
+  }
+
+  const expenseCategories = getExpenseCategories(watchedExpenseBU)
 
   const onSubmitIncome = async (data: CreateIncomeInput) => {
     setError("")
@@ -370,6 +395,10 @@ export default function CashflowContent({
                   </label>
                   <select
                     {...registerExpense("businessUnitId")}
+                    onChange={(e) => {
+                      registerExpense("businessUnitId").onChange(e)
+                      setSelectedExpenseBU(e.target.value)
+                    }}
                     className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
                   >
                     <option value="">Pilih Unit</option>
@@ -391,8 +420,9 @@ export default function CashflowContent({
                     className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
                   >
                     <option value="">Pilih Kategori</option>
-                    <option value="Belanja via Ratana">Belanja via Ratana</option>
-                    <option value="Belanja via Mr. Joel">Belanja via Mr. Joel</option>
+                    {expenseCategories.map((cat) => (
+                      <option key={cat.value} value={cat.value}>{cat.label}</option>
+                    ))}
                   </select>
                   {expenseErrors.category && (
                     <p className="text-xs text-red-500 mt-1">{expenseErrors.category.message}</p>
