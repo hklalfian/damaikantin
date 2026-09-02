@@ -5,6 +5,7 @@ import { formatCurrency, formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
 import { getBusinessUnits } from "@/lib/queries"
 import { TrendingUp, TrendingDown, Wallet } from "lucide-react"
+import CashflowContent from "./cashflow-content"
 
 export default async function CashflowPage({
   searchParams,
@@ -21,6 +22,7 @@ export default async function CashflowPage({
 
   const params = await searchParams
   const dateStr = typeof params.date === "string" ? params.date : ""
+  const businessUnitId = typeof params.businessUnitId === "string" ? params.businessUnitId : ""
   const date = dateStr ? new Date(dateStr) : new Date()
   const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate())
   const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59)
@@ -81,6 +83,49 @@ export default async function CashflowPage({
       net: Number(inc?._sum.amount || 0) - Number(exp?._sum.amount || 0),
     }
   })
+
+  // Fetch initial transactions for the client component
+  const [incomeRecords, expenseRecords] = await Promise.all([
+    prisma.income.findMany({
+      where: {
+        status: "ACTIVE",
+        transactionDate: { gte: startOfDay, lte: endOfDay },
+      },
+      include: { businessUnit: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.expense.findMany({
+      where: {
+        status: "ACTIVE",
+        transactionDate: { gte: startOfDay, lte: endOfDay },
+      },
+      include: { businessUnit: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+  ])
+
+  const initialTransactions = [
+    ...incomeRecords.map((inc) => ({
+      id: inc.id,
+      type: "INCOME" as const,
+      amount: Number(inc.amount),
+      category: inc.category,
+      description: inc.description,
+      paymentMethod: inc.paymentMethod,
+      businessUnitName: inc.businessUnit.name,
+      createdAt: inc.createdAt.toISOString(),
+    })),
+    ...expenseRecords.map((exp) => ({
+      id: exp.id,
+      type: "EXPENSE" as const,
+      amount: Number(exp.amount),
+      category: exp.category,
+      description: exp.description,
+      paymentMethod: exp.paymentMethod,
+      businessUnitName: exp.businessUnit.name,
+      createdAt: exp.createdAt.toISOString(),
+    })),
+  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 
   return (
     <div className="space-y-6">
@@ -151,6 +196,13 @@ export default async function CashflowPage({
           </p>
         </div>
       </div>
+
+      {/* Quick Input + Transaction List */}
+      <CashflowContent
+        selectedDate={dateStr || new Date().toISOString().split("T")[0]}
+        initialTransactions={initialTransactions}
+        businessUnitId={businessUnitId}
+      />
 
       {/* Breakdown by Business Unit */}
       <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
