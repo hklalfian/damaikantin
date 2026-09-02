@@ -125,6 +125,15 @@ export default function CashflowContent({
         { value: "Penjualan Malam via Jabar", label: "Penjualan Malam via Jabar" },
       ]
     }
+
+    if (code === "MARKET") {
+      return [
+        { value: "Sistem Penjualan IPOS via Laura", label: "Sistem Penjualan IPOS via Laura" },
+        { value: "Sistem Penjualan IPOS via Ulya", label: "Sistem Penjualan IPOS via Ulya" },
+        { value: "Sistem Penjualan Manual", label: "Sistem Penjualan Manual" },
+      ]
+    }
+
     // Default categories for other business units
     return [
       { value: "Belanja via Ratana", label: "Belanja via Ratana" },
