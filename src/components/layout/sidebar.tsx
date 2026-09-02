@@ -33,6 +33,9 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Target,
+  CircleDot,
+  Radio,
 } from "lucide-react"
 import Image from "next/image"
 import { useState } from "react"
@@ -56,8 +59,11 @@ const navItems: NavItem[] = [
       { label: "Cafe & Dapur", href: "/dashboard/business/cafe-dapur", icon: <Coffee size={18} /> },
       { label: "Market", href: "/dashboard/business/market", icon: <ShoppingBag size={18} /> },
       { label: "Flying Fox", href: "/dashboard/business/flying-fox", icon: <Wind size={18} /> },
-      { label: "ATV & Scooter", href: "/dashboard/business/atv-scooter", icon: <Car size={18} /> },
+      { label: "ATV Trail & Scooter", href: "/dashboard/business/atv-scooter-trail", icon: <Car size={18} /> },
       { label: "Kolam Renang", href: "/dashboard/business/kolam-renang", icon: <Droplets size={18} /> },
+      { label: "Archery", href: "/dashboard/business/archery", icon: <Target size={18} /> },
+      { label: "Mini Golf", href: "/dashboard/business/mini-golf", icon: <CircleDot size={18} /> },
+      { label: "Radio Control", href: "/dashboard/business/radio-control", icon: <Radio size={18} /> },
     ],
   },
   {

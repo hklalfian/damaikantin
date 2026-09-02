@@ -3,14 +3,19 @@ import { redirect, notFound } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
-import { TrendingUp, TrendingDown, Users, Package, Activity } from "lucide-react"
+import { TrendingUp, TrendingDown, Users, Package } from "lucide-react"
+import { BusinessUnitChart } from "@/components/dashboard/business-unit-chart"
 
 const SLUG_MAP: Record<string, string> = {
   "cafe-dapur": "CAFE_DAPUR",
   "market": "MARKET",
   "flying-fox": "FLYING_FOX",
   "atv-scooter": "ATV_SCOOTER",
+  "atv-scooter-trail": "ATV_SCOOTER",
   "kolam-renang": "KOLAM_RENANG",
+  "archery": "ARCHERY",
+  "mini-golf": "MINI_GOLF",
+  "radio-control": "RADIO_CONTROL",
 }
 
 const NAME_MAP: Record<string, string> = {
@@ -18,7 +23,11 @@ const NAME_MAP: Record<string, string> = {
   "market": "Market",
   "flying-fox": "Flying Fox",
   "atv-scooter": "ATV & Scooter",
+  "atv-scooter-trail": "ATV Trail & Scooter",
   "kolam-renang": "Kolam Renang",
+  "archery": "Archery",
+  "mini-golf": "Mini Golf",
+  "radio-control": "Radio Control",
 }
 
 export default async function BusinessUnitPage({
@@ -44,7 +53,7 @@ export default async function BusinessUnitPage({
   const now = new Date()
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
 
-  const [incomeResult, expenseResult, employeeCount, assetCount, activeLoanCount] = await Promise.all([
+  const [incomeResult, expenseResult, employeeCount, assetCount] = await Promise.all([
     prisma.income.aggregate({
       _sum: { amount: true },
       _count: true,
@@ -57,17 +66,37 @@ export default async function BusinessUnitPage({
     }),
     prisma.employee.count({ where: { businessUnitId: unit.id, employmentStatus: "ACTIVE" } }),
     prisma.asset.count({ where: { businessUnitId: unit.id, status: "ACTIVE" } }),
-    prisma.employeeLoan.count({
-      where: {
-        employee: { businessUnitId: unit.id },
-        status: { in: ["ACTIVE", "PARTIALLY_PAID"] },
-      },
-    }),
   ])
 
   const totalIncome = Number(incomeResult._sum.amount || 0)
   const totalExpense = Number(expenseResult._sum.amount || 0)
   const net = totalIncome - totalExpense
+
+  // Fetch 6-month data for the chart
+  const unitId = unit.id
+  const monthlyData = await prisma.$queryRaw<{ month: string; revenue: unknown; expense: unknown }[]>`
+    SELECT
+      TO_CHAR("transactionDate", 'Mon') as month,
+      SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END) as revenue,
+      SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END) as expense
+    FROM (
+      SELECT amount, "transactionDate", 'INCOME' as type FROM "Income"
+      WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
+        AND "transactionDate" >= NOW() - INTERVAL '6 months'
+      UNION ALL
+      SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense"
+      WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
+        AND "transactionDate" >= NOW() - INTERVAL '6 months'
+    ) combined
+    GROUP BY TO_CHAR("transactionDate", 'Mon'), DATE_TRUNC('month', "transactionDate")
+    ORDER BY DATE_TRUNC('month', "transactionDate")
+  `
+
+  const chartData = monthlyData.map((d) => ({
+    month: d.month,
+    revenue: Number(d.revenue) || 0,
+    expense: Number(d.expense) || 0,
+  }))
 
   return (
     <div className="space-y-6">
@@ -76,48 +105,46 @@ export default async function BusinessUnitPage({
         <p className="text-sm text-[var(--muted-foreground)] mt-1">Dashboard bisnis unit</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm text-[var(--muted-foreground)]">Pemasukan</span>
             <div className="bg-emerald-50 text-emerald-600 p-2 rounded-md"><TrendingUp size={18} /></div>
           </div>
-          <p className="text-xl font-bold text-emerald-600">{formatCurrency(totalIncome)}</p>
+          <p className="text-2xl font-bold text-emerald-600">{formatCurrency(totalIncome)}</p>
         </div>
         <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm text-[var(--muted-foreground)]">Pengeluaran</span>
             <div className="bg-red-50 text-red-600 p-2 rounded-md"><TrendingDown size={18} /></div>
           </div>
-          <p className="text-xl font-bold text-red-600">{formatCurrency(totalExpense)}</p>
-        </div>
-        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm text-[var(--muted-foreground)]">Net</span>
-            <div className={`${net >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"} p-2 rounded-md`}><Activity size={18} /></div>
-          </div>
-          <p className={`text-xl font-bold ${net >= 0 ? "text-emerald-600" : "text-red-600"}`}>{formatCurrency(net)}</p>
+          <p className="text-2xl font-bold text-red-600">{formatCurrency(totalExpense)}</p>
         </div>
         <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm text-[var(--muted-foreground)]">Karyawan</span>
             <div className="bg-blue-50 text-blue-600 p-2 rounded-md"><Users size={18} /></div>
           </div>
-          <p className="text-xl font-bold text-blue-600">{employeeCount}</p>
+          <p className="text-2xl font-bold text-blue-600">{employeeCount}</p>
         </div>
         <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
           <div className="flex items-center justify-between mb-3">
             <span className="text-sm text-[var(--muted-foreground)]">Asset</span>
             <div className="bg-purple-50 text-purple-600 p-2 rounded-md"><Package size={18} /></div>
           </div>
-          <p className="text-xl font-bold text-purple-600">{assetCount}</p>
+          <p className="text-2xl font-bold text-purple-600">{assetCount}</p>
         </div>
       </div>
 
       <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
-        <p className="text-sm text-[var(--muted-foreground)]">Pinjaman Aktif</p>
-        <p className="text-2xl font-bold text-amber-600">{activeLoanCount}</p>
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-[var(--muted-foreground)]">Net Cash Flow Bulan Ini</span>
+          <span className={`text-2xl font-bold ${net >= 0 ? "text-emerald-600" : "text-red-600"}`}>{formatCurrency(net)}</span>
+        </div>
       </div>
+
+      {/* Revenue Growth Chart */}
+      <BusinessUnitChart data={chartData} />
     </div>
   )
 }
