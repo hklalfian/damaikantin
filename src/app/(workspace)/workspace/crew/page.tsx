@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import Link from "next/link"
-import { FileText, CreditCard, DollarSign, Gift, Calendar, Clock } from "lucide-react"
+import { FileText, CreditCard, DollarSign, Gift, Clock } from "lucide-react"
 
 export default async function CrewDashboard() {
   const user = await requireAuth()
@@ -47,10 +47,23 @@ export default async function CrewDashboard() {
 
     const activeLoans = employee?.loans || []
     const jumlahPinjaman = activeLoans.reduce((sum, l) => sum + Number(l.principalAmount), 0)
-    const totalPaid = activeLoans.reduce((sum, l) => {
-      return sum + l.payments.reduce((s, p) => s + Number(p.amount), 0)
+
+    // Calculate loan payments made this month
+    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1)
+    const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0, 23, 59, 59)
+
+    const loanPaymentsThisMonth = activeLoans.reduce((total, loan) => {
+      const paymentsThisMonth = loan.payments.filter((p) => {
+        const paymentDate = new Date(p.paymentDate)
+        return paymentDate >= startOfMonth && paymentDate <= endOfMonth
+      })
+      return total + paymentsThisMonth.reduce((sum, p) => sum + Number(p.amount), 0)
     }, 0)
-    const sisaGaji = employee ? Math.max(0, Number(employee.salary) + Number(employee.bonus || 0) - totalPaid) : 0
+
+    // Calculate remaining salary (salary + bonus - total loan payments this month)
+    const gajiPokok = employee ? Number(employee.salary) : 0
+    const bonus = employee ? Number(employee.bonus) : 0
+    const sisaGaji = Math.max(0, gajiPokok + bonus - loanPaymentsThisMonth)
 
     return (
       <div className="space-y-6">
@@ -90,16 +103,16 @@ export default async function CrewDashboard() {
 
         {/* Personal Financial Info — only visible to the crew member themselves */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Salary */}
+          {/* Gaji Pokok */}
           <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-[var(--muted-foreground)]">Gaji</span>
+              <span className="text-sm text-[var(--muted-foreground)]">Gaji Pokok</span>
               <div className="bg-emerald-50 text-emerald-600 p-2 rounded-md">
                 <DollarSign size={18} />
               </div>
             </div>
             <p className="text-2xl font-bold text-emerald-600">
-              {employee?.salary ? formatCurrency(Number(employee.salary)) : "-"}
+              {gajiPokok > 0 ? formatCurrency(gajiPokok) : "-"}
             </p>
           </div>
 
@@ -112,7 +125,7 @@ export default async function CrewDashboard() {
               </div>
             </div>
             <p className="text-2xl font-bold text-blue-600">
-              {employee?.bonus ? formatCurrency(Number(employee.bonus)) : "-"}
+              {bonus > 0 ? formatCurrency(bonus) : "-"}
             </p>
           </div>
 
@@ -128,19 +141,19 @@ export default async function CrewDashboard() {
               {jumlahPinjaman > 0 ? formatCurrency(jumlahPinjaman) : "Rp 0"}
             </p>
           </div>
+        </div>
 
-          {/* Sisa Gaji — salary minus loan payments */}
-          <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-[var(--muted-foreground)]">Sisa Gaji</span>
-              <div className="bg-[#eadfc7]/40 text-[#013434] p-2 rounded-md">
-                <CreditCard size={18} />
-              </div>
-            </div>
-            <p className="text-2xl font-bold text-[#013434]">
-              {employee ? formatCurrency(sisaGaji) : "Rp 0"}
-            </p>
+        {/* Sisa Gaji Bulan Ini */}
+        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-[var(--muted-foreground)]">Sisa Gaji Bulan Ini</span>
+            <span className="text-2xl font-bold text-[#013434]">
+              {formatCurrency(sisaGaji)}
+            </span>
           </div>
+          <p className="text-xs text-[var(--muted-foreground)] mt-2">
+            Gaji Pokok + Bonus - Cicilan Bulan Ini ({formatCurrency(loanPaymentsThisMonth)})
+          </p>
         </div>
 
         {/* Loan Details */}
@@ -238,7 +251,7 @@ export default async function CrewDashboard() {
             </div>
           ) : (
             <p className="text-sm text-[var(--muted-foreground)]">
-              Belum ada laporan. Klik "Buat Laporan" untuk mengirim laporan.
+              Belum ada laporan. Klik &quot;Buat Laporan&quot; untuk mengirim laporan.
             </p>
           )}
         </div>

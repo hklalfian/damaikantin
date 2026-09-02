@@ -247,7 +247,8 @@ export const ROLE_GROUP_PERMISSIONS: Record<RoleGroup, Permission[]> = {
     PERMISSIONS.REPORT_VIEW_OWN,
   ],
   CREW: [
-    // Crew can only see their own loans, salary, bonus, and LAPOR SAMA PAKWA
+    // Crew can only see their own financial data, attendance, and LAPOR SAMA PAKWA
+    PERMISSIONS.ATTENDANCE_VIEW,
     PERMISSIONS.REPORT_SUBMIT,
     PERMISSIONS.REPORT_VIEW_OWN,
   ],
