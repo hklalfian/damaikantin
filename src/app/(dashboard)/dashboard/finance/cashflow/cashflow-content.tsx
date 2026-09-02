@@ -386,12 +386,14 @@ export default function CashflowContent({
                   <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                     Kategori <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
+                  <select
                     {...registerExpense("category")}
-                    placeholder="Contoh: Bahan Baku"
                     className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
-                  />
+                  >
+                    <option value="">Pilih Kategori</option>
+                    <option value="Belanja via Ratana">Belanja via Ratana</option>
+                    <option value="Belanja via Mr. Joel">Belanja via Mr. Joel</option>
+                  </select>
                   {expenseErrors.category && (
                     <p className="text-xs text-red-500 mt-1">{expenseErrors.category.message}</p>
                   )}
