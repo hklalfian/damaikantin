@@ -1,9 +1,10 @@
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
-import { formatCurrency, formatDate } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
 import { TrendingUp, TrendingDown, Users, Package } from "lucide-react"
+import { BusinessUnitChart } from "@/components/dashboard/business-unit-chart"
 
 export default async function CafeDapurPage() {
   const session = await auth()
@@ -38,6 +39,32 @@ export default async function CafeDapurPage() {
   const totalIncome = Number(incomeResult._sum.amount || 0)
   const totalExpense = Number(expenseResult._sum.amount || 0)
   const net = totalIncome - totalExpense
+
+  // Fetch 6-month data for the chart — cast param as uuid for Postgres
+  const unitId = unit.id
+  const monthlyData = await prisma.$queryRaw<{ month: string; revenue: unknown; expense: unknown }[]>`
+    SELECT
+      TO_CHAR("transactionDate", 'Mon') as month,
+      SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END) as revenue,
+      SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END) as expense
+    FROM (
+      SELECT amount, "transactionDate", 'INCOME' as type FROM "Income"
+      WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
+        AND "transactionDate" >= NOW() - INTERVAL '6 months'
+      UNION ALL
+      SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense"
+      WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
+        AND "transactionDate" >= NOW() - INTERVAL '6 months'
+    ) combined
+    GROUP BY TO_CHAR("transactionDate", 'Mon'), DATE_TRUNC('month', "transactionDate")
+    ORDER BY DATE_TRUNC('month', "transactionDate")
+  `
+
+  const chartData = monthlyData.map((d) => ({
+    month: d.month,
+    revenue: Number(d.revenue) || 0,
+    expense: Number(d.expense) || 0,
+  }))
 
   return (
     <div className="space-y-6">
@@ -83,6 +110,9 @@ export default async function CafeDapurPage() {
           <span className={`text-2xl font-bold ${net >= 0 ? "text-emerald-600" : "text-red-600"}`}>{formatCurrency(net)}</span>
         </div>
       </div>
+
+      {/* Revenue Growth Chart */}
+      <BusinessUnitChart data={chartData} />
     </div>
   )
 }
