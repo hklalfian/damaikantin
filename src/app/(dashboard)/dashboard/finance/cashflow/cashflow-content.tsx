@@ -54,6 +54,7 @@ export default function CashflowContent({
   const [businessUnits, setBusinessUnits] = useState<BusinessUnit[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions)
   const [selectedExpenseBU, setSelectedExpenseBU] = useState("")
+  const [selectedIncomeBU, setSelectedIncomeBU] = useState("")
 
   useEffect(() => {
     fetch("/api/business-units")
@@ -111,11 +112,8 @@ export default function CashflowContent({
     },
   })
 
-  // Watch the business unit selection for expense form
-  const watchedExpenseBU = watchExpense("businessUnitId")
-
-  // Get categories based on selected business unit
-  const getExpenseCategories = (buId: string) => {
+  // Income form — dynamic categories based on business unit
+  const getIncomeCategories = (buId: string) => {
     const selectedUnit = businessUnits.find((bu) => bu.id === buId)
     const code = selectedUnit?.code || ""
 
@@ -141,7 +139,11 @@ export default function CashflowContent({
     ]
   }
 
-  const expenseCategories = getExpenseCategories(watchedExpenseBU)
+  // Expense form — always static categories
+  const expenseCategories = [
+    { value: "Belanja via Ratana", label: "Belanja via Ratana" },
+    { value: "Belanja via Mr. Joel", label: "Belanja via Mr. Joel" },
+  ]
 
   const onSubmitIncome = async (data: CreateIncomeInput) => {
     setError("")
@@ -297,6 +299,10 @@ export default function CashflowContent({
                   </label>
                   <select
                     {...registerIncome("businessUnitId")}
+                    onChange={(e) => {
+                      registerIncome("businessUnitId").onChange(e)
+                      setSelectedIncomeBU(e.target.value)
+                    }}
                     className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
                   >
                     <option value="">Pilih Unit</option>
@@ -313,12 +319,15 @@ export default function CashflowContent({
                   <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                     Kategori <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
+                  <select
                     {...registerIncome("category")}
-                    placeholder="Contoh: Penjualan"
                     className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
-                  />
+                  >
+                    <option value="">Pilih Kategori</option>
+                    {getIncomeCategories(selectedIncomeBU).map((cat) => (
+                      <option key={cat.value} value={cat.value}>{cat.label}</option>
+                    ))}
+                  </select>
                   {incomeErrors.category && (
                     <p className="text-xs text-red-500 mt-1">{incomeErrors.category.message}</p>
                   )}
@@ -404,10 +413,6 @@ export default function CashflowContent({
                   </label>
                   <select
                     {...registerExpense("businessUnitId")}
-                    onChange={(e) => {
-                      registerExpense("businessUnitId").onChange(e)
-                      setSelectedExpenseBU(e.target.value)
-                    }}
                     className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
                   >
                     <option value="">Pilih Unit</option>
