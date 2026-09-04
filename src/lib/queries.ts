@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache"
+import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/db"
 
 /**
@@ -45,6 +46,118 @@ export type MonthlyPoint = { month: string; revenue: number; expense: number }
  * Income vs expense per month for the last 6 months. Historical months are
  * immutable, so a 5-minute cache is completely safe here.
  */
+export type MonthlyChartData = {
+  byBusinessUnit: { businessUnitId: string; total: number }[]
+  daySeries: { day: number; revenue: number; expense: number }[]
+}
+
+/**
+ * Current-month chart data for the dashboard: income totals per business unit
+ * (for the revenue streams) plus a day-by-day income/expense series. Both are
+ * rebuilt on every dashboard visit today even though historical days are
+ * immutable; caching them for 2 minutes removes two scans per render.
+ * `unitIds` keys the cache so scoped users (RELIABILITY) share entries too.
+ */
+export const getCachedMonthlyChart = unstable_cache(
+  async (year: number, monthIndex: number, unitIds: string[] | null): Promise<MonthlyChartData> => {
+    const startOfMonth = new Date(year, monthIndex, 1)
+    const endOfMonth = new Date(year, monthIndex + 1, 0, 23, 59, 59)
+    const unitWhere =
+      unitIds && unitIds.length > 0 ? { businessUnitId: { in: unitIds } } : {}
+    const unitClause =
+      unitIds && unitIds.length > 0
+        ? Prisma.sql`AND "businessUnitId" IN (${Prisma.join(unitIds)})`
+        : Prisma.empty
+
+    const [byBusinessUnit, rawDays] = await Promise.all([
+      prisma.income.groupBy({
+        by: ["businessUnitId"],
+        _sum: { amount: true },
+        where: {
+          status: "ACTIVE",
+          transactionDate: { gte: startOfMonth },
+          ...unitWhere,
+        },
+      }),
+      prisma.$queryRaw<{ day: number; revenue: unknown; expense: unknown }[]>`
+        SELECT
+          EXTRACT(DAY FROM "transactionDate")::int as day,
+          SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END) as revenue,
+          SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END) as expense
+        FROM (
+          SELECT amount, "transactionDate", 'INCOME' as type FROM "Income"
+          WHERE status = 'ACTIVE'
+            AND "transactionDate" >= ${startOfMonth}
+            AND "transactionDate" <= ${endOfMonth}
+            ${unitClause}
+        UNION ALL
+          SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense"
+          WHERE status = 'ACTIVE'
+            AND "transactionDate" >= ${startOfMonth}
+            AND "transactionDate" <= ${endOfMonth}
+            ${unitClause}
+        ) combined
+        GROUP BY EXTRACT(DAY FROM "transactionDate")
+        ORDER BY day
+      `,
+    ])
+
+    return {
+      byBusinessUnit: byBusinessUnit.map((row) => ({
+        businessUnitId: row.businessUnitId,
+        total: Number(row._sum.amount || 0),
+      })),
+      daySeries: rawDays.map((d) => ({
+        day: d.day,
+        revenue: Number(d.revenue) || 0,
+        expense: Number(d.expense) || 0,
+      })),
+    }
+  },
+  ["monthly-dashboard-chart"],
+  {
+    tags: [CACHE_TAGS.dashboardStats],
+    revalidate: 120,
+  }
+)
+
+/**
+ * Per-business-unit 6-month income/expense series (business unit detail page).
+ * Historical months are immutable, so a 5-minute cache is safe; finance
+ * mutations revalidate the "dashboard-stats" tag.
+ */
+export const getCached6MonthSeriesByUnit = unstable_cache(
+  async (unitId: string): Promise<MonthlyPoint[]> => {
+    const rows = await prisma.$queryRaw<{ month: string; revenue: unknown; expense: unknown }[]>`
+      SELECT
+        TO_CHAR("transactionDate", 'Mon') as month,
+        SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END) as revenue,
+        SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END) as expense
+      FROM (
+        SELECT amount, "transactionDate", 'INCOME' as type FROM "Income"
+        WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
+          AND "transactionDate" >= NOW() - INTERVAL '6 months'
+        UNION ALL
+        SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense"
+        WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
+          AND "transactionDate" >= NOW() - INTERVAL '6 months'
+      ) combined
+      GROUP BY TO_CHAR("transactionDate", 'Mon'), DATE_TRUNC('month', "transactionDate")
+      ORDER BY DATE_TRUNC('month', "transactionDate")
+    `
+    return rows.map((d) => ({
+      month: d.month,
+      revenue: Number(d.revenue) || 0,
+      expense: Number(d.expense) || 0,
+    }))
+  },
+  ["six-month-series-by-unit"],
+  {
+    tags: [CACHE_TAGS.dashboardStats],
+    revalidate: 300,
+  }
+)
+
 export const getCached6MonthSeries = unstable_cache(
   async (): Promise<MonthlyPoint[]> => {
     const rows = await prisma.$queryRaw<{ month: string; revenue: unknown; expense: unknown }[]>`

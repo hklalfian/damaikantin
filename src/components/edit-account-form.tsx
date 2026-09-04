@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Loader2, Save, UserCog, Mail, Lock, Shield, Power, CheckCircle } from "lucide-react"
 
 interface EditAccountFormProps {
@@ -39,12 +39,7 @@ export default function EditAccountForm({
     { value: "CREW", label: "Crew" },
   ]
 
-  useEffect(() => {
-    if (!userId) return
-    fetchUserData()
-  }, [userId])
-
-  async function fetchUserData() {
+  const fetchUserData = useCallback(async () => {
     setIsLoading(true)
     try {
       const res = await fetch(`/api/users/${userId}`)
@@ -66,7 +61,16 @@ export default function EditAccountForm({
       setError("Terjadi kesalahan saat memuat data")
     }
     setIsLoading(false)
-  }
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId) return
+    // Deferred one tick so setState is not called synchronously from the effect
+    const id = setTimeout(() => {
+      void fetchUserData()
+    }, 0)
+    return () => clearTimeout(id)
+  }, [userId, fetchUserData])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

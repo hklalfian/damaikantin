@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { formatCurrency } from "@/lib/utils"
-import { Calendar, BarChart3, TrendingUp, TrendingDown, Wallet } from "lucide-react"
+import { Calendar, TrendingUp, TrendingDown, Wallet } from "lucide-react"
 
 interface RecapData {
   totalIncome: number
@@ -24,7 +24,7 @@ export default function RecapPage() {
   const [data, setData] = useState<RecapData | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const fetchRecap = async () => {
+  const fetchRecap = useCallback(async () => {
     setLoading(true)
     try {
       const params = new URLSearchParams({ period, date })
@@ -38,11 +38,16 @@ export default function RecapPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [period, date])
 
   useEffect(() => {
-    fetchRecap()
-  }, [period, date])
+    // Defer the first render tick so setState inside the fetch is not called
+    // synchronously from the effect body (react-hooks/set-state-in-effect)
+    const id = setTimeout(() => {
+      void fetchRecap()
+    }, 0)
+    return () => clearTimeout(id)
+  }, [fetchRecap])
 
   return (
     <div className="space-y-6">

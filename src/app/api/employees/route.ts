@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
-import { canViewAllFinancialData, filterEmployeeForPrivacy } from "@/lib/scope"
+import { filterEmployeeForPrivacy } from "@/lib/scope"
 import { getApiUser, getBusinessUnitScopeFilter, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 // GET /api/employees — salary/bonus masked for non-privileged roles

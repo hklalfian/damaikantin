@@ -295,6 +295,23 @@ async function main() {
 
   console.log("Business units created")
 
+  // Give the demo crew & reliability users a business-unit assignment so the
+  // workspace, attendance clock-in and reports scope checks work out of the box.
+  const cafeUnitId = createdUnits[0].id
+  const marketUnitId = createdUnits[1].id
+  await prisma.userBusinessUnit.upsert({
+    where: { userId_businessUnitId: { userId: crew.id, businessUnitId: cafeUnitId } },
+    update: {},
+    create: { userId: crew.id, businessUnitId: cafeUnitId },
+  })
+  for (const unitId of [cafeUnitId, marketUnitId]) {
+    await prisma.userBusinessUnit.upsert({
+      where: { userId_businessUnitId: { userId: reliability.id, businessUnitId: unitId } },
+      update: {},
+      create: { userId: reliability.id, businessUnitId: unitId },
+    })
+  }
+
   // Create employees
   const employees = [
     { employeeCode: "EMP001", fullName: "M. FIKRAM JUANDA", position: "Kasir", role: "Kasir", businessUnitIdx: 0 },
@@ -305,13 +322,14 @@ async function main() {
     { employeeCode: "EMP006", fullName: "MUHAMMAD JABAR", position: "Barista", role: "Barista", businessUnitIdx: 0 },
   ]
 
-  const salaries = [8500000, 6000000, 5500000, 5500000, 5500000, 5000000, 7000000, 5000000]
-  const bonuses = [1500000, 500000, 300000, 300000, 300000, 250000, 500000, 250000]
+  const salaries = [8500000, 6000000, 5500000, 5500000, 5500000, 5000000]
+  const bonuses = [1500000, 500000, 300000, 300000, 300000, 250000]
 
   const createdEmployees = []
   for (let idx = 0; idx < employees.length; idx++) {
     const emp = employees[idx]
-    // Link crew user to EMP005 (Eko Prasetyo)
+    // Link the demo crew account to EMP005 (MAULANA FIKRI) so they can log in
+    // and see their own attendance/loans/reports
     const linkUserId = emp.employeeCode === "EMP005" ? crew.id : null
     const e = await prisma.employee.upsert({
       where: { employeeCode: emp.employeeCode },
@@ -432,7 +450,7 @@ async function main() {
       loanDate: new Date("2026-07-01"),
       principalAmount: 5000000,
       installmentAmount: 500000,
-      remainingBalance: 3500000,
+      remainingBalance: 4000000,
       status: LoanStatus.ACTIVE,
       notes: "Pinjaman untuk kebutuhan mendadak",
       createdById: owner.id,
@@ -505,68 +523,6 @@ async function main() {
   }
 
   console.log("Assets created")
-
-  // Create mobility records
-  for (let i = 0; i < 14; i++) {
-    const date = new Date(today)
-    date.setDate(date.getDate() - i)
-
-    // Market mobility
-    await prisma.mobilityRecord.create({
-      data: {
-        businessUnitId: createdUnits[1].id,
-        recordDate: date,
-        status: ["Active", "Idle", "Maintenance"][Math.floor(Math.random() * 3)],
-        usage: "Penggunaan kendaraan operasional",
-        recordedById: owner.id,
-      },
-    })
-
-    // Cafe mobility
-    await prisma.mobilityRecord.create({
-      data: {
-        businessUnitId: createdUnits[0].id,
-        recordDate: date,
-        status: ["Active", "Idle"][Math.floor(Math.random() * 2)],
-        usage: "Pengiriman bahan baku",
-        recordedById: owner.id,
-      },
-    })
-  }
-
-  console.log("Mobility records created")
-
-  // Create electricity records
-  for (let i = 0; i < 14; i++) {
-    const date = new Date(today)
-    date.setDate(date.getDate() - i)
-
-    // Market electricity
-    await prisma.electricityRecord.create({
-      data: {
-        businessUnitId: createdUnits[1].id,
-        recordDate: date,
-        meterReading: 1000 + i * 10,
-        usageReading: 10 + Math.floor(Math.random() * 5),
-        notes: "Pencatatan meter harian",
-        recordedById: owner.id,
-      },
-    })
-
-    // Cafe electricity
-    await prisma.electricityRecord.create({
-      data: {
-        businessUnitId: createdUnits[0].id,
-        recordDate: date,
-        meterReading: 2000 + i * 15,
-        usageReading: 15 + Math.floor(Math.random() * 8),
-        notes: "Pencatatan meter harian",
-        recordedById: owner.id,
-      },
-    })
-  }
-
-  console.log("Electricity records created")
 
   console.log("\n✅ Seed completed successfully!")
   console.log("\nDemo credentials:")

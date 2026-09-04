@@ -270,20 +270,24 @@ export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
 // Privilege hierarchy — higher index = more privileged
 const ROLE_HIERARCHY: string[] = ["CREW", "RELIABILITY", "FINANCE", "DEV", "OWNER"]
 
-// Determine which roles a given role can create/manage
+/**
+ * Determine which roles a given role can create/manage.
+ * Only OWNER may manage every role (including OWNER). Other roles can only
+ * manage roles at the same or a lower level — this prevents a FINANCE or DEV
+ * account from creating/editing an OWNER account (privilege escalation).
+ */
 export function canManageRole(actorRole: string, targetRole: string): boolean {
   const actorGroup = ROLE_GROUPS[actorRole] || ROLE_GROUPS[actorRole as keyof typeof ROLE_GROUPS]
   const targetGroup = ROLE_GROUPS[targetRole] || ROLE_GROUPS[targetRole as keyof typeof ROLE_GROUPS]
 
   if (!actorGroup || !targetGroup) return false
-  // Owner, Finance, and Developer can manage all roles
-  if (actorGroup === "OWNER" || actorGroup === "FINANCE" || actorGroup === "DEV") return true
+  if (actorGroup === "OWNER") return true
 
   const actorIdx = ROLE_HIERARCHY.indexOf(actorGroup)
   const targetIdx = ROLE_HIERARCHY.indexOf(targetGroup)
 
-  // Can only manage roles at same or lower level
-  return actorIdx > targetIdx
+  // Owner manages everyone; others manage same level or below only
+  return actorIdx !== -1 && actorIdx >= targetIdx
 }
 
 export function hasPermission(roleName: string, permission: Permission): boolean {

@@ -1,19 +1,21 @@
-import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatDate } from "@/lib/utils"
-import { hasPermission } from "@/lib/permissions"
-import { Plus, Search } from "lucide-react"
+import { hasPermission, getScopeLevel } from "@/lib/permissions"
+import { getSession } from "@/lib/auth-helpers"
+import { formatWibTime } from "@/lib/wib"
+import { Plus } from "lucide-react"
+import Link from "next/link"
 
 export default async function AttendancePage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  const session = await auth()
+  const session = await getSession()
   if (!session?.user) redirect("/login")
 
-  const role = (session.user as { role: string }).role
+  const role = session.user.role
   if (!hasPermission(role, "attendance.view")) {
     redirect("/dashboard")
   }
@@ -24,7 +26,20 @@ export default async function AttendancePage({
   const employeeId = typeof params.employeeId === "string" ? params.employeeId : ""
   const status = typeof params.status === "string" ? params.status : ""
 
+  // Scoped users only see attendance of their assigned units
+  const scopeLevel = getScopeLevel(role)
+  const scopedUnitIds =
+    scopeLevel !== "global" && session.user.businessUnitIds.length > 0
+      ? session.user.businessUnitIds
+      : null
+  const unitWhere: Record<string, unknown> = scopedUnitIds
+    ? { businessUnitId: { in: scopedUnitIds } }
+    : {}
+  const employeeWhere: Record<string, unknown> = { employmentStatus: "ACTIVE", ...unitWhere }
+
   const where: Record<string, unknown> = {}
+  // Attendance rows are filtered through the employee relation
+  if (scopedUnitIds) where.employee = { businessUnitId: { in: scopedUnitIds } }
   if (employeeId) where.employeeId = employeeId
   if (status) where.status = status
 
@@ -37,7 +52,7 @@ export default async function AttendancePage({
       take: pageSize,
     }),
     prisma.attendance.count({ where }),
-    prisma.employee.findMany({ where: { employmentStatus: "ACTIVE" }, orderBy: { fullName: "asc" } }),
+    prisma.employee.findMany({ where: employeeWhere, orderBy: { fullName: "asc" } }),
   ])
 
   const totalPages = Math.ceil(total / pageSize)
@@ -66,13 +81,13 @@ export default async function AttendancePage({
           <p className="text-sm text-[var(--muted-foreground)] mt-1">Kelola data absensi harian</p>
         </div>
         {hasPermission(role, "attendance.create") && (
-          <a
+          <Link
             href="/dashboard/employees/attendance/new"
             className="inline-flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors"
           >
             <Plus size={16} />
             Tambah Absensi
-          </a>
+          </Link>
         )}
       </div>
 
@@ -124,8 +139,8 @@ export default async function AttendancePage({
                       <span className="font-medium text-[var(--foreground)]">{record.employee.fullName}</span>
                       <span className="text-xs text-[var(--muted-foreground)] ml-1">({record.employee.employeeCode})</span>
                     </td>
-                    <td className="px-4 py-3 text-[var(--foreground)]">{record.clockIn ? new Date(record.clockIn).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-"}</td>
-                    <td className="px-4 py-3 text-[var(--foreground)]">{record.clockOut ? new Date(record.clockOut).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-"}</td>
+                    <td className="px-4 py-3 text-[var(--foreground)]">{record.clockIn ? `${formatWibTime(record.clockIn)} WIB` : "-"}</td>
+                    <td className="px-4 py-3 text-[var(--foreground)]">{record.clockOut ? `${formatWibTime(record.clockOut)} WIB` : "-"}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[record.status] || "bg-[var(--muted)] text-[var(--muted-foreground)]"}`}>
                         {statusLabels[record.status] || record.status}
@@ -143,8 +158,8 @@ export default async function AttendancePage({
           <div className="px-4 py-3 border-t border-[var(--border)] flex items-center justify-between">
             <span className="text-sm text-[var(--muted-foreground)]">Halaman {page} dari {totalPages}</span>
             <div className="flex gap-2">
-              {page > 1 && <a href={`/dashboard/employees/attendance?page=${page - 1}`} className="px-3 py-1 text-sm border border-[var(--border)] rounded-md hover:bg-[var(--muted)]">Sebelumnya</a>}
-              {page < totalPages && <a href={`/dashboard/employees/attendance?page=${page + 1}`} className="px-3 py-1 text-sm border border-[var(--border)] rounded-md hover:bg-[var(--muted)]">Selanjutnya</a>}
+              {page > 1 && <Link href={`/dashboard/employees/attendance?page=${page - 1}`} className="px-3 py-1 text-sm border border-[var(--border)] rounded-md hover:bg-[var(--muted)]">Sebelumnya</Link>}
+              {page < totalPages && <Link href={`/dashboard/employees/attendance?page=${page + 1}`} className="px-3 py-1 text-sm border border-[var(--border)] rounded-md hover:bg-[var(--muted)]">Selanjutnya</Link>}
             </div>
           </div>
         )}

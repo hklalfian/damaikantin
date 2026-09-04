@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
-import { getApiUser, getBusinessUnitScopeFilter } from "@/lib/api-auth"
+import { hasPermission } from "@/lib/permissions"
+import { getApiUser, isBusinessUnitInScope } from "@/lib/api-auth"
+import { getScopeFilter } from "@/lib/scope"
 
 export async function GET(request: NextRequest) {
   const user = await getApiUser()
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  // Financial transactions are sensitive — only finance-capable roles may read them
+  if (!hasPermission(user.role, "finance.cashflow.view")) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const params = request.nextUrl.searchParams
@@ -25,12 +32,16 @@ export async function GET(request: NextRequest) {
     transactionDate: { gte: startOfDay, lte: endOfDay },
   }
 
-  // Scope filtering
-  const scopeFilter = getBusinessUnitScopeFilter(user)
-  if (scopeFilter) {
-    where.businessUnitId = scopeFilter.businessUnitId
-  } else if (businessUnitId) {
+  // Business-unit filtering: scoped users are always limited to their own units;
+  // global users may narrow by the businessUnitId parameter.
+  if (businessUnitId) {
+    if (!isBusinessUnitInScope(user, businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+    }
     where.businessUnitId = businessUnitId
+  } else {
+    const scopeFilter = getScopeFilter(user)
+    if (scopeFilter.businessUnitId) where.businessUnitId = scopeFilter.businessUnitId
   }
 
   try {

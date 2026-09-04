@@ -22,16 +22,18 @@ export async function GET(request: NextRequest) {
   const pageSize = Number(searchParams.get("pageSize")) || 20
   const unreadOnly = searchParams.get("unreadOnly") === "true"
 
+  // Notifications are stored per user (one row per recipient) so read state
+  // stays private — never select the legacy broadcast rows (userId: null).
   const where: Record<string, unknown> = {
-    OR: [
-      { userId: user.id },
-      { userId: null }, // broadcast to all privileged roles
-    ],
+    userId: user.id,
   }
   if (unreadOnly) where.isRead = false
 
   try {
-    const [items, unreadCount, total] = await Promise.all([
+    // The dropdown only renders the items and the unread badge count — the
+    // total-row count (used for pagination elsewhere) was never consumed by
+    // any UI and only added an extra COUNT(*) query on every poll.
+    const [items, unreadCount] = await Promise.all([
       prisma.notification.findMany({
         where,
         include: {
@@ -55,16 +57,15 @@ export async function GET(request: NextRequest) {
       prisma.notification.count({
         where: { ...where, isRead: false },
       }),
-      prisma.notification.count({ where }),
     ])
 
     return NextResponse.json({
       success: true,
-      data: { items, unreadCount, total, page, pageSize, totalPages: Math.ceil(total / pageSize) },
+      data: { items, unreadCount, page, pageSize },
     })
   } catch (error) {
     console.error("[Notifications] Error:", error)
-    return NextResponse.json({ success: true, data: { items: [], unreadCount: 0, total: 0, page, pageSize, totalPages: 0 } })
+    return NextResponse.json({ success: true, data: { items: [], unreadCount: 0, page, pageSize } })
   }
 }
 
@@ -88,7 +89,7 @@ export async function PATCH(request: NextRequest) {
     if (markAllRead) {
       await prisma.notification.updateMany({
         where: {
-          OR: [{ userId: user.id }, { userId: null }],
+          userId: user.id,
           isRead: false,
         },
         data: { isRead: true },
@@ -97,10 +98,14 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (notificationId) {
-      await prisma.notification.update({
-        where: { id: notificationId },
+      // Only the notification's owner can mark it read
+      const result = await prisma.notification.updateMany({
+        where: { id: notificationId, userId: user.id },
         data: { isRead: true },
       })
+      if (result.count === 0) {
+        return NextResponse.json({ error: "Notifikasi tidak ditemukan" }, { status: 404 })
+      }
       return NextResponse.json({ success: true })
     }
 

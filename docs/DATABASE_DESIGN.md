@@ -13,8 +13,6 @@ BusinessUnit ←── Employee
              ←── Income
              ←── Expense
              ←── Asset
-             ←── MobilityRecord
-             ←── ElectricityRecord
 
 Employee ←── Attendance
         ←── EmployeeLoan ←── EmployeeLoanPayment
@@ -188,31 +186,6 @@ Expense → AuditLog
 | createdAt | TIMESTAMP | |
 | updatedAt | TIMESTAMP | |
 
-### mobility_records
-| Column | Type | Notes |
-|--------|------|-------|
-| id | UUID | PK |
-| businessUnitId | UUID | FK → business_units |
-| assetId | UUID | FK → assets (nullable) |
-| recordDate | DATE | |
-| status | VARCHAR(50) | Active, Idle, Maintenance |
-| usage | TEXT | |
-| notes | TEXT | |
-| recordedById | UUID | FK → users |
-| createdAt | TIMESTAMP | |
-
-### electricity_records
-| Column | Type | Notes |
-|--------|------|-------|
-| id | UUID | PK |
-| businessUnitId | UUID | FK → business_units |
-| recordDate | DATE | |
-| meterReading | DECIMAL(10,2) | |
-| usageReading | DECIMAL(10,2) | |
-| notes | TEXT | |
-| recordedById | UUID | FK → users |
-| createdAt | TIMESTAMP | |
-
 ### audit_logs
 | Column | Type | Notes |
 |--------|------|-------|
@@ -249,8 +222,6 @@ Expense → AuditLog
 - `employee_loans`: employeeId, status
 - `employee_loan_payments`: loanId
 - `assets`: businessUnitId, status, category
-- `mobility_records`: businessUnitId, recordDate
-- `electricity_records`: businessUnitId, recordDate
 - `audit_logs`: userId, module, recordType, createdAt
 
 ## 5. Enums

@@ -1,10 +1,11 @@
-import { auth } from "@/lib/auth"
 import { redirect, notFound } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency } from "@/lib/utils"
-import { hasPermission } from "@/lib/permissions"
+import { hasPermission, getScopeLevel } from "@/lib/permissions"
+import { getSession } from "@/lib/auth-helpers"
+import { getCached6MonthSeriesByUnit } from "@/lib/queries"
 import { TrendingUp, TrendingDown, Users, Package } from "lucide-react"
-import { BusinessUnitChart } from "@/components/dashboard/business-unit-chart"
+import BusinessUnitChartLazy from "@/components/dashboard/business-unit-chart-lazy"
 
 const SLUG_MAP: Record<string, string> = {
   "cafe-dapur": "CAFE_DAPUR",
@@ -35,10 +36,10 @@ export default async function BusinessUnitPage({
 }: {
   params: Promise<{ slug: string }>
 }) {
-  const session = await auth()
+  const session = await getSession()
   if (!session?.user) redirect("/login")
 
-  const role = (session.user as { role: string }).role
+  const role = session.user.role
   if (!hasPermission(role, "business.view")) {
     redirect("/dashboard")
   }
@@ -49,6 +50,15 @@ export default async function BusinessUnitPage({
 
   const unit = await prisma.businessUnit.findUnique({ where: { code: unitCode } })
   if (!unit) notFound()
+
+  // Scoped users may only open their assigned units
+  if (
+    getScopeLevel(role) !== "global" &&
+    session.user.businessUnitIds.length > 0 &&
+    !session.user.businessUnitIds.includes(unit.id)
+  ) {
+    notFound()
+  }
 
   const now = new Date()
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -72,25 +82,9 @@ export default async function BusinessUnitPage({
   const totalExpense = Number(expenseResult._sum.amount || 0)
   const net = totalIncome - totalExpense
 
-  // Fetch 6-month data for the chart
-  const unitId = unit.id
-  const monthlyData = await prisma.$queryRaw<{ month: string; revenue: unknown; expense: unknown }[]>`
-    SELECT
-      TO_CHAR("transactionDate", 'Mon') as month,
-      SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END) as revenue,
-      SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END) as expense
-    FROM (
-      SELECT amount, "transactionDate", 'INCOME' as type FROM "Income"
-      WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
-        AND "transactionDate" >= NOW() - INTERVAL '6 months'
-      UNION ALL
-      SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense"
-      WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
-        AND "transactionDate" >= NOW() - INTERVAL '6 months'
-    ) combined
-    GROUP BY TO_CHAR("transactionDate", 'Mon'), DATE_TRUNC('month', "transactionDate")
-    ORDER BY DATE_TRUNC('month', "transactionDate")
-  `
+  // Fetch 6-month data for the chart (cached — historical months are
+  // immutable; finance mutations revalidate the cache tag)
+  const monthlyData = await getCached6MonthSeriesByUnit(unit.id)
 
   const chartData = monthlyData.map((d) => ({
     month: d.month,
@@ -143,8 +137,8 @@ export default async function BusinessUnitPage({
         </div>
       </div>
 
-      {/* Revenue Growth Chart */}
-      <BusinessUnitChart data={chartData} />
+      {/* Revenue Growth Chart (di-load async agar halaman tetap ringan) */}
+      <BusinessUnitChartLazy data={chartData} />
     </div>
   )
 }

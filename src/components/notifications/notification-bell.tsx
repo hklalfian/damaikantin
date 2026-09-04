@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { Bell, X, CheckCheck, ChevronDown, ChevronUp, FileText, AlertCircle, CheckCircle, Loader2 } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Bell, X, CheckCheck, ChevronDown, ChevronUp, FileText, AlertCircle } from "lucide-react"
 import { formatDateTime } from "@/lib/utils"
 
 interface NotificationItem {
@@ -24,10 +25,10 @@ interface NotificationItem {
 }
 
 export default function NotificationBell() {
+  const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
-  const [isLoading, setIsLoading] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -44,11 +45,28 @@ export default function NotificationBell() {
     }
   }
 
-  // Poll every 30 seconds
+  // Poll every 60 seconds — but only while the tab is visible. Hidden tabs
+  // stop polling (no point refreshing a badge nobody is looking at) and a
+  // single refresh runs as soon as the tab becomes visible again. The first
+  // fetch is deferred one tick so the setState inside it is not called
+  // synchronously from the effect body.
   useEffect(() => {
-    fetchNotifications()
-    const interval = setInterval(fetchNotifications, 30000)
-    return () => clearInterval(interval)
+    const isVisible = () => document.visibilityState === "visible"
+    const initial = setTimeout(() => {
+      if (isVisible()) void fetchNotifications()
+    }, 0)
+    const interval = setInterval(() => {
+      if (isVisible()) void fetchNotifications()
+    }, 60000)
+    const onVisibilityChange = () => {
+      if (isVisible()) void fetchNotifications()
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
+    return () => {
+      clearTimeout(initial)
+      clearInterval(interval)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+    }
   }, [])
 
   // Close on outside click
@@ -172,11 +190,7 @@ export default function NotificationBell() {
 
           {/* List */}
           <div className="max-h-[480px] overflow-y-auto">
-            {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 size={24} className="animate-spin text-[var(--muted-foreground)]" />
-              </div>
-            ) : notifications.length === 0 ? (
+            {notifications.length === 0 ? (
               <div className="py-12 text-center">
                 <Bell size={32} className="mx-auto text-[var(--muted-foreground)] mb-2 opacity-50" />
                 <p className="text-sm text-[var(--muted-foreground)]">Belum ada notifikasi</p>
@@ -279,7 +293,7 @@ export default function NotificationBell() {
               <button
                 onClick={() => {
                   setIsOpen(false)
-                  window.location.href = "/dashboard/reports"
+                  router.push("/dashboard/reports")
                 }}
                 className="text-xs text-[#013434] hover:underline font-medium"
               >

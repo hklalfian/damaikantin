@@ -79,9 +79,19 @@ export async function PATCH(
     return NextResponse.json({ error: "User tidak ditemukan" }, { status: 404 })
   }
 
+  // Prevent editing an account whose role is above the actor's own level
+  // (e.g. FINANCE must not change an OWNER's email/password/status).
+  if (id !== user.id && !canManageRole(user.role, targetUser.role.name)) {
+    return NextResponse.json(
+      { error: "Tidak dapat mengelola user dengan role tersebut" },
+      { status: 403 }
+    )
+  }
+
   try {
     const body = await request.json()
-    const { email, name, password, role: targetRole, status } = body
+    const { email: rawEmail, name, password, role: targetRole, status } = body
+    const email = rawEmail ? String(rawEmail).trim().toLowerCase() : undefined
 
     const updates: Record<string, unknown> = {}
     const oldValue: Record<string, unknown> = {

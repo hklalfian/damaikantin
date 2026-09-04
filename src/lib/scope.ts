@@ -2,7 +2,7 @@
  * Scope utilities — pure functions, no server action directive.
  * Import this from both server and client contexts as needed.
  */
-import { getScopeLevel, type ScopeLevel } from "@/lib/permissions"
+import { type ScopeLevel } from "@/lib/permissions"
 
 interface ScopeUser {
   role: string

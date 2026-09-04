@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { logAudit } from "@/lib/audit"
 import { invalidateFinanceCaches } from "@/lib/mutations"
+import { getApiUser, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 // POST /api/finance/expense/[id]/void
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "finance.expense.void")) {
+  if (!hasPermission(user.role, "finance.expense.void")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -23,6 +22,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const expense = await prisma.expense.findUnique({ where: { id } })
     if (!expense) {
       return NextResponse.json({ error: "Data pengeluaran tidak ditemukan" }, { status: 404 })
+    }
+
+    if (!isBusinessUnitInScope(user, expense.businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke data ini" }, { status: 403 })
     }
 
     if (expense.status === "VOIDED") {
@@ -36,15 +39,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     // Audit log — non-blocking, written after the response is sent
     logAudit({
-      userId: (session.user as { id: string }).id,
+      userId: user.id,
       action: "VOID",
       module: "finance",
       recordType: "Expense",
       recordId: expense.id,
       oldValue: { status: expense.status, amount: expense.amount },
       newValue: { status: "VOIDED" },
-      ipAddress: request.headers.get("x-forwarded-for"),
-      userAgent: request.headers.get("user-agent"),
+      ipAddress: getClientIp(request),
+      userAgent: getUserAgent(request),
     })
 
     // Keep cached KPIs fresh

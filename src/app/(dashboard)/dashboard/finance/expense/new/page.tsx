@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { createExpenseSchema, type CreateExpenseInput } from "@/modules/finance/finance.validation"
+import MoneyInput from "@/components/money-input"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 
@@ -31,6 +32,7 @@ export default function NewExpensePage() {
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<CreateExpenseInput>({
@@ -101,7 +103,7 @@ export default function NewExpensePage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Jumlah (Rp) <span className="text-red-500">*</span></label>
-              <input type="number" {...register("amount", { valueAsNumber: true })} placeholder="0" min="1" className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
+              <MoneyInput name="amount" control={control} placeholder="0" className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
               {errors.amount && <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>}
             </div>
           </div>

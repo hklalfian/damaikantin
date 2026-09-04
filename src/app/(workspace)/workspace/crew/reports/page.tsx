@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { FileText, Plus, Loader2 } from "lucide-react"
 
 interface Report {
@@ -19,6 +19,7 @@ export default function CrewReportsPage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState("")
   const [form, setForm] = useState({
     title: "",
     type: "DAILY_ACTIVITY",
@@ -27,30 +28,32 @@ export default function CrewReportsPage() {
     businessUnitId: "",
   })
 
-  useEffect(() => {
-    fetchReports()
-  }, [])
-
-  async function fetchReports() {
+  const fetchReports = useCallback(async () => {
     try {
       const res = await fetch("/api/reports?pageSize=50")
       const data = await res.json()
       if (data.success) {
         setReports(data.data.items)
-        // Auto-set business unit from first report's unit
-        if (data.data.items.length > 0 && !form.businessUnitId) {
-          // Will be set from user's assignment
-        }
       }
     } catch (err) {
       console.error("Failed to fetch reports:", err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    // Defer so setState is not called synchronously from the effect body
+    // (react-hooks/set-state-in-effect)
+    const id = setTimeout(() => {
+      void fetchReports()
+    }, 0)
+    return () => clearTimeout(id)
+  }, [fetchReports])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    setSubmitError("")
     setSubmitting(true)
 
     try {
@@ -60,13 +63,19 @@ export default function CrewReportsPage() {
         body: JSON.stringify(form),
       })
 
-      if (res.ok) {
-        setShowForm(false)
-        setForm({ title: "", type: "DAILY_ACTIVITY", priority: "NORMAL", content: "", businessUnitId: "" })
-        fetchReports()
+      const data = await res.json().catch(() => ({}))
+
+      if (!res.ok) {
+        setSubmitError(data.error || "Gagal mengirim laporan. Silakan coba lagi.")
+        return
       }
+
+      setShowForm(false)
+      setForm({ title: "", type: "DAILY_ACTIVITY", priority: "NORMAL", content: "", businessUnitId: "" })
+      fetchReports()
     } catch (err) {
       console.error("Failed to submit report:", err)
+      setSubmitError("Terjadi kesalahan. Silakan coba lagi.")
     } finally {
       setSubmitting(false)
     }
@@ -100,7 +109,10 @@ export default function CrewReportsPage() {
           <p className="text-sm text-[var(--muted-foreground)] dark:text-[var(--muted-foreground)] mt-1">Kirim laporan ke manajemen</p>
         </div>
         <button
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => {
+            setSubmitError("")
+            setShowForm(!showForm)
+          }}
           className="flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-lg text-sm font-medium hover:bg-[#072122] transition-colors"
         >
           <Plus size={16} />
@@ -112,6 +124,11 @@ export default function CrewReportsPage() {
       {showForm && (
         <div className="bg-[var(--card)] dark:bg-[var(--card)] rounded-lg border border-[var(--border)] dark:border-[var(--sidebar-border)] p-6">
           <h3 className="text-lg font-semibold text-[var(--foreground)] dark:text-[var(--foreground)] mb-4">Laporan Baru</h3>
+          {submitError && (
+            <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+              {submitError}
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] dark:text-[var(--muted-foreground)] mb-1">Judul</label>

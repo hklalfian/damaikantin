@@ -7,7 +7,6 @@ import { useTheme } from "@/lib/theme-context"
 import { useSidebar } from "@/lib/sidebar-context"
 import {
   LayoutDashboard,
-  Users,
   Wrench,
   ClipboardList,
   Package,
@@ -23,7 +22,6 @@ import {
   PanelLeftOpen,
 } from "lucide-react"
 import Image from "next/image"
-import { useState } from "react"
 
 interface WorkspaceSidebarProps {
   user: {
@@ -75,8 +73,6 @@ export default function WorkspaceSidebar({ user }: WorkspaceSidebarProps) {
   const pathname = usePathname()
   const { theme, toggleTheme } = useTheme()
   const { collapsed, toggle: toggleSidebar } = useSidebar()
-  const [openSections] = useState<Record<string, boolean>>({})
-
   const navItems = getNavItems(user.roleGroup)
 
   const isActive = (href: string) => pathname === href

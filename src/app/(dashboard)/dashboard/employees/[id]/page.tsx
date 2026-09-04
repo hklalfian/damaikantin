@@ -1,8 +1,8 @@
-import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatCurrency, formatDate } from "@/lib/utils"
-import { hasPermission } from "@/lib/permissions"
+import { hasPermission, getScopeLevel } from "@/lib/permissions"
+import { getSession } from "@/lib/auth-helpers"
 import Link from "next/link"
 import { ArrowLeft, User, Briefcase, Calendar, Phone, MapPin, DollarSign } from "lucide-react"
 import EditAccountForm from "@/components/edit-account-form"
@@ -14,10 +14,10 @@ export default async function EmployeeDetailPage({
   params: Promise<{ id: string }>
   searchParams: Promise<{ tab?: string }>
 }) {
-  const session = await auth()
+  const session = await getSession()
   if (!session?.user) redirect("/login")
 
-  const role = (session.user as { role: string }).role
+  const role = session.user.role
   if (!hasPermission(role, "employees.view")) {
     redirect("/dashboard")
   }
@@ -40,6 +40,16 @@ export default async function EmployeeDetailPage({
   })
 
   if (!employee) {
+    redirect("/dashboard/employees")
+  }
+
+  // Scoped users may only open employees from their own business units
+  const scopeLevel = getScopeLevel(role)
+  if (
+    scopeLevel !== "global" &&
+    session.user.businessUnitIds.length > 0 &&
+    !session.user.businessUnitIds.includes(employee.businessUnitId)
+  ) {
     redirect("/dashboard/employees")
   }
 

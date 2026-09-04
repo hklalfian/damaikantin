@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth"
+import { getSession } from "@/lib/auth-helpers"
 import { getScopeLevel } from "@/lib/permissions"
 import { getScopeFilter, isWithinScope } from "@/lib/scope"
 
@@ -14,20 +14,14 @@ export interface ApiUser {
 
 /**
  * Get the authenticated user from the API request session.
- * Returns null if not authenticated.
+ * Returns null if not authenticated or if the account is missing/disabled
+ * (getSession re-validates the JWT holder against the database).
  */
 export async function getApiUser(): Promise<ApiUser | null> {
-  const session = await auth()
+  const session = await getSession()
   if (!session?.user) return null
 
-  const su = session.user as {
-    id: string
-    email: string
-    name: string
-    role: string
-    roleGroup: string
-    businessUnitIds: string[]
-  }
+  const su = session.user
 
   return {
     id: su.id,

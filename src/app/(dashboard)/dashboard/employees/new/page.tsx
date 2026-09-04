@@ -1,6 +1,5 @@
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
-import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { getBusinessUnits } from "@/lib/queries"
 import AddEmployeeForm from "@/components/add-employee-form"

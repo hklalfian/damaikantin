@@ -83,11 +83,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const { email, name, password, role: targetRole, businessUnitIds } = body
+    const { email: rawEmail, name, password, role: targetRole, businessUnitIds } = body
 
-    if (!email || !name || !password || !targetRole) {
+    if (!rawEmail || !name || !password || !targetRole) {
       return NextResponse.json({ error: "Field wajib tidak lengkap" }, { status: 400 })
     }
+    // Normalize email so case/whitespace variants can't create duplicate-ish accounts
+    const email = String(rawEmail).trim().toLowerCase()
 
     // Privilege escalation prevention
     if (!canManageRole(actor.role, targetRole)) {

@@ -86,9 +86,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const { title, type, priority, content, businessUnitId } = body
+    const { title, type, priority, content, businessUnitId: submittedUnitId } = body
 
-    if (!title || !type || !content || !businessUnitId) {
+    if (!title || !type || !content) {
       return NextResponse.json({ error: "Field wajib tidak lengkap" }, { status: 400 })
     }
 
@@ -102,11 +102,44 @@ export async function POST(request: NextRequest) {
     const validPriorities = ["LOW", "NORMAL", "HIGH", "CRITICAL"]
     const reportPriority = validPriorities.includes(priority) ? priority : "NORMAL"
 
-    // Scope check: verify businessUnitId is within user's scope
+    // Resolve the business unit: scoped users (CREW/RELIABILITY) are usually
+    // linked to exactly one unit, so fill it in from their profile/assignment
+    // when the client did not send one (the crew form has no unit picker).
+    let businessUnitId = submittedUnitId
     const scopeLevel = ROLE_GROUPS[user.role] === "CREW" ? "single"
       : ROLE_GROUPS[user.role] === "RELIABILITY" ? "multi"
       : "global"
 
+    if (!businessUnitId) {
+      if (scopeLevel === "global") {
+        return NextResponse.json({ error: "Business unit wajib dipilih" }, { status: 400 })
+      }
+      const me = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: {
+          employeeProfile: { select: { businessUnitId: true } },
+          businessUnitAssignments: { select: { businessUnitId: true } },
+        },
+      })
+      const candidateIds = [
+        me?.employeeProfile?.businessUnitId,
+        ...(me?.businessUnitAssignments ?? []).map((a) => a.businessUnitId),
+      ].filter((v): v is string => Boolean(v))
+      const uniqueIds = [...new Set(candidateIds)]
+      if (uniqueIds.length === 0) {
+        return NextResponse.json(
+          { error: "Akun Anda belum terhubung ke business unit. Hubungi admin." },
+          { status: 400 }
+        )
+      }
+      if (uniqueIds.length === 1) {
+        businessUnitId = uniqueIds[0]
+      } else {
+        return NextResponse.json({ error: "Business unit wajib dipilih" }, { status: 400 })
+      }
+    }
+
+    // Scope check: verify businessUnitId is within user's scope
     if (scopeLevel !== "global") {
       if (scopeLevel === "single" && user.businessUnitIds[0] !== businessUnitId) {
         return NextResponse.json({ error: "Akses ditolak: business unit di luar scope" }, { status: 403 })
@@ -151,7 +184,8 @@ export async function POST(request: NextRequest) {
     })
 
     // Create notifications for all privileged roles (Owner, Finance, Dev)
-    // These roles have report.view.all or report.review permission
+    // These roles have report.view.all or report.review permission. One row
+    // per user — read state must stay per-user (no shared broadcast row).
     const privilegedUsers = await prisma.user.findMany({
       where: {
         status: "ACTIVE",
@@ -162,7 +196,6 @@ export async function POST(request: NextRequest) {
       select: { id: true },
     })
 
-    // Create one notification per privileged user + one broadcast (userId=null)
     const notifData = privilegedUsers.map((pu) => ({
       userId: pu.id,
       type: "NEW_REPORT",
@@ -170,16 +203,10 @@ export async function POST(request: NextRequest) {
       message: `${report.type} • ${report.priority} • ${report.businessUnit.name}`,
       reportId: report.id,
     }))
-    // Also create a broadcast notification
-    notifData.push({
-      userId: null,
-      type: "NEW_REPORT",
-      title: `Laporan Baru: ${report.title}`,
-      message: `${report.type} • ${report.priority} • ${report.businessUnit.name}`,
-      reportId: report.id,
-    } as any)
 
-    await prisma.notification.createMany({ data: notifData })
+    if (notifData.length > 0) {
+      await prisma.notification.createMany({ data: notifData })
+    }
 
     return NextResponse.json({ success: true, data: report }, { status: 201 })
   } catch (error) {

@@ -87,7 +87,6 @@ export async function POST(request: NextRequest) {
     if (!employee) {
       return NextResponse.json({ error: "Karyawan tidak ditemukan" }, { status: 404 })
     }
-    const scopeFilter = getBusinessUnitScopeFilter(user)
     if (user.scopeLevel !== "global") {
       const allowedUnitIds = user.businessUnitIds
       if (!allowedUnitIds.includes(employee.businessUnitId)) {

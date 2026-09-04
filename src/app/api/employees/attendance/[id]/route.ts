@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { getApiUser, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 // PUT /api/employees/attendance/[id]
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const role = (session.user as { role: string }).role
-  if (!hasPermission(role, "attendance.edit")) {
+  if (!hasPermission(user.role, "attendance.edit")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
@@ -20,9 +19,17 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const body = await request.json()
     const { clockIn, clockOut, status, notes } = body
 
-    const existing = await prisma.attendance.findUnique({ where: { id } })
+    const existing = await prisma.attendance.findUnique({
+      where: { id },
+      include: { employee: { select: { businessUnitId: true } } },
+    })
     if (!existing) {
       return NextResponse.json({ error: "Data absensi tidak ditemukan" }, { status: 404 })
+    }
+
+    // Scoped users may only edit attendance of employees in their own units
+    if (!isBusinessUnitInScope(user, existing.employee.businessUnitId)) {
+      return NextResponse.json({ error: "Anda tidak memiliki akses ke data absensi ini" }, { status: 403 })
     }
 
     const attendance = await prisma.attendance.update({
@@ -37,15 +44,15 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     await prisma.auditLog.create({
       data: {
-        userId: (session.user as { id: string }).id,
+        userId: user.id,
         action: "UPDATE",
         module: "attendance",
         recordType: "Attendance",
         recordId: attendance.id,
         oldValue: existing,
         newValue: attendance,
-        ipAddress: request.headers.get("x-forwarded-for"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 

@@ -1,9 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
+
+interface EmployeeOption {
+  id: string
+  fullName: string
+  employeeCode: string
+  employmentStatus: string
+}
 
 export default function NewAttendancePage() {
   const router = useRouter()
@@ -17,6 +24,16 @@ export default function NewAttendancePage() {
     status: "PRESENT",
     notes: "",
   })
+  const [employees, setEmployees] = useState<EmployeeOption[]>([])
+
+  useEffect(() => {
+    fetch("/api/employees?pageSize=500")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) setEmployees(data.data.items || [])
+      })
+      .catch(() => {})
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -57,8 +74,18 @@ export default function NewAttendancePage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Employee ID <span className="text-red-500">*</span></label>
-              <input type="text" value={formData.employeeId} onChange={(e) => setFormData({ ...formData, employeeId: e.target.value })} required className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" placeholder="UUID karyawan" />
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Karyawan <span className="text-red-500">*</span></label>
+              <select
+                value={formData.employeeId}
+                onChange={(e) => setFormData({ ...formData, employeeId: e.target.value })}
+                required
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              >
+                <option value="">Pilih Karyawan</option>
+                {employees.map((emp) => (
+                  <option key={emp.id} value={emp.id}>{emp.employeeCode} - {emp.fullName}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Tanggal <span className="text-red-500">*</span></label>

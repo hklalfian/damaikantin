@@ -1,35 +1,59 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
+import { filterEmployeeForPrivacy } from "@/lib/scope"
+import { getApiUser, isBusinessUnitInScope, getClientIp, getUserAgent } from "@/lib/api-auth"
 
-// GET /api/employees/[id] — View single employee
+/**
+ * Resolve the employee and enforce business-unit scope. Returns the employee
+ * or a NextResponse error; callers must check for the error response first.
+ */
+async function getScopedEmployee(user: Awaited<ReturnType<typeof getApiUser>>, id: string) {
+  if (!user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }
+  const employee = await prisma.employee.findUnique({
+    where: { id },
+    include: { businessUnit: true },
+  })
+  if (!employee) {
+    return { error: NextResponse.json({ error: "Karyawan tidak ditemukan" }, { status: 404 }) }
+  }
+  if (!isBusinessUnitInScope(user, employee.businessUnitId)) {
+    return { error: NextResponse.json({ error: "Anda tidak memiliki akses ke karyawan ini" }, { status: 403 }) }
+  }
+  return { employee }
+}
+
+// GET /api/employees/[id] — View single employee (scoped + salary masked)
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-
-  const user = session.user as { id: string; role: string }
   if (!hasPermission(user.role, "employees.view")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const { id } = await params
+  const { employee, error } = await getScopedEmployee(user, id)
+  if (error || !employee) return error
 
-  const employee = await prisma.employee.findUnique({
-    where: { id },
-    include: { businessUnit: true },
+  // Mask salary/bonus exactly like the list endpoint: only privileged roles or
+  // the employee's own linked account may see financial data.
+  const userRecord = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { employeeProfile: { select: { id: true } } },
   })
+  const userEmployeeId = userRecord?.employeeProfile?.id || null
+  const safe = filterEmployeeForPrivacy(
+    employee as unknown as Record<string, unknown>,
+    user.role,
+    userEmployeeId
+  )
 
-  if (!employee) {
-    return NextResponse.json({ error: "Karyawan tidak ditemukan" }, { status: 404 })
-  }
-
-  return NextResponse.json({ success: true, data: employee })
+  return NextResponse.json({ success: true, data: safe })
 }
 
 // PATCH /api/employees/[id] — Update employee (e.g. link user account)
@@ -37,22 +61,17 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-
-  const user = session.user as { id: string; role: string }
   if (!hasPermission(user.role, "employees.edit")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const { id } = await params
-
-  const employee = await prisma.employee.findUnique({ where: { id } })
-  if (!employee) {
-    return NextResponse.json({ error: "Karyawan tidak ditemukan" }, { status: 404 })
-  }
+  const { employee, error } = await getScopedEmployee(user, id)
+  if (error || !employee) return error
 
   try {
     const body = await request.json()
@@ -85,8 +104,8 @@ export async function PATCH(
         recordId: id,
         oldValue: employee,
         newValue: { linkedUserId },
-        ipAddress: request.headers.get("x-forwarded-for"),
-        userAgent: request.headers.get("user-agent"),
+        ipAddress: getClientIp(request),
+        userAgent: getUserAgent(request),
       },
     })
 
@@ -102,22 +121,17 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth()
-  if (!session?.user) {
+  const user = await getApiUser()
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-
-  const user = session.user as { id: string; role: string }
   if (!hasPermission(user.role, "employees.archive")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
 
   const { id } = await params
-
-  const employee = await prisma.employee.findUnique({ where: { id } })
-  if (!employee) {
-    return NextResponse.json({ error: "Karyawan tidak ditemukan" }, { status: 404 })
-  }
+  const { employee, error } = await getScopedEmployee(user, id)
+  if (error || !employee) return error
 
   // Check for active loans
   const activeLoans = await prisma.employeeLoan.count({
@@ -151,8 +165,8 @@ export async function DELETE(
       recordId: id,
       oldValue: employee,
       newValue: { employmentStatus: "INACTIVE" },
-      ipAddress: request.headers.get("x-forwarded-for"),
-      userAgent: request.headers.get("user-agent"),
+      ipAddress: getClientIp(request),
+      userAgent: getUserAgent(request),
     },
   })
 

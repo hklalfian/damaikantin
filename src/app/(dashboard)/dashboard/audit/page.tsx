@@ -3,7 +3,6 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatDateTime } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
-import { Shield } from "lucide-react"
 
 export default async function AuditPage({
   searchParams,
@@ -22,22 +21,27 @@ export default async function AuditPage({
   const page = Number(params.page) || 1
   const pageSize = 30
 
+  // Select only the columns the table renders. In particular `oldValue` is
+  // never displayed — pulling the full JSON of every row was pure waste
+  // (audit logs carry the entire previous record state).
   const [logs, total] = await Promise.all([
     prisma.auditLog.findMany({
-      include: { user: { select: { name: true, email: true } } },
+      select: {
+        id: true,
+        createdAt: true,
+        action: true,
+        module: true,
+        recordType: true,
+        ipAddress: true,
+        newValue: true,
+        user: { select: { name: true, email: true } },
+      },
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
     prisma.auditLog.count(),
   ])
-
-  // Also fetch filter options
-  const modules = await prisma.auditLog.findMany({
-    distinct: ["module"],
-    select: { module: true },
-    orderBy: { module: "asc" },
-  })
 
   const totalPages = Math.ceil(total / pageSize)
 

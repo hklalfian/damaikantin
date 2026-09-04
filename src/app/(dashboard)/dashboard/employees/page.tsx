@@ -1,8 +1,8 @@
-import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/db"
 import { formatDate } from "@/lib/utils"
-import { hasPermission } from "@/lib/permissions"
+import { hasPermission, getScopeLevel } from "@/lib/permissions"
+import { getSession } from "@/lib/auth-helpers"
 import { Plus, Search, Eye } from "lucide-react"
 import Link from "next/link"
 import DeleteEmployeeButton from "@/components/delete-employee-button"
@@ -14,10 +14,10 @@ export default async function EmployeesPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  const session = await auth()
+  const session = await getSession()
   if (!session?.user) redirect("/login")
 
-  const role = (session.user as { role: string }).role
+  const role = session.user.role
   if (!hasPermission(role, "employees.view")) {
     redirect("/dashboard")
   }
@@ -29,7 +29,22 @@ export default async function EmployeesPage({
   const status = typeof params.status === "string" ? params.status : ""
   const businessUnitId = typeof params.businessUnitId === "string" ? params.businessUnitId : ""
 
-  const where: Record<string, unknown> = {}
+  // Scoped users only see employees of their assigned business units
+  const scopeLevel = getScopeLevel(role)
+  const scopedUnitIds =
+    scopeLevel !== "global" && session.user.businessUnitIds.length > 0
+      ? session.user.businessUnitIds
+      : null
+  const scopeWhere: Record<string, unknown> = scopedUnitIds
+    ? { businessUnitId: { in: scopedUnitIds } }
+    : {}
+
+  // A scoped user must not be able to filter the list into another unit
+  if (businessUnitId && scopedUnitIds && !scopedUnitIds.includes(businessUnitId)) {
+    redirect("/dashboard/employees")
+  }
+
+  const where: Record<string, unknown> = { ...scopeWhere }
 
   if (search) {
     where.OR = [
@@ -58,6 +73,10 @@ export default async function EmployeesPage({
     prisma.employee.count({ where }),
     getBusinessUnits(),
   ])
+
+  const visibleUnits = scopedUnitIds
+    ? businessUnits.filter((bu) => scopedUnitIds.includes(bu.id))
+    : businessUnits
 
   const totalPages = Math.ceil(total / pageSize)
   const canDelete = hasPermission(role, "employees.archive")
@@ -106,7 +125,7 @@ export default async function EmployeesPage({
             className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           >
             <option value="">Semua Business Unit</option>
-            {businessUnits.map((unit) => (
+            {visibleUnits.map((unit) => (
               <option key={unit.id} value={unit.id}>{unit.name}</option>
             ))}
           </select>

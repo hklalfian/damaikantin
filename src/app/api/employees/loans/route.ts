@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
-import { canViewAllFinancialData, filterLoanForPrivacy } from "@/lib/scope"
+import { filterLoanForPrivacy } from "@/lib/scope"
 import { getApiUser, getClientIp, getUserAgent } from "@/lib/api-auth"
 
 // GET /api/employees/loans — row-level: employee sees only own, privileged roles see all
@@ -87,12 +87,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { employeeId, loanDate, principalAmount, installmentAmount, notes } = body
 
-    if (!employeeId || !loanDate || !principalAmount || !installmentAmount) {
+    const principal = Number(principalAmount)
+    if (!employeeId || !loanDate || !isFinite(principal) || principal <= 0) {
       return NextResponse.json({ error: "Field wajib tidak lengkap" }, { status: 400 })
     }
 
-    if (principalAmount <= 0 || installmentAmount <= 0) {
-      return NextResponse.json({ error: "Jumlah harus lebih dari 0" }, { status: 400 })
+    // Cicilan/bulan sudah dihapus dari UI — simpan pokok sebagai nilai fallback
+    // agar kolom database (masih dipakai ekspor/workspace) tetap terisi.
+    const installment = installmentAmount != null && installmentAmount !== "" ? Number(installmentAmount) : principal
+    if (installment <= 0 || installment > principal) {
+      return NextResponse.json({ error: "Cicilan tidak boleh lebih besar dari jumlah pokok" }, { status: 400 })
     }
 
     // Verify employee exists
@@ -105,9 +109,9 @@ export async function POST(request: NextRequest) {
       data: {
         employeeId,
         loanDate: new Date(loanDate),
-        principalAmount,
-        installmentAmount,
-        remainingBalance: principalAmount,
+        principalAmount: principal,
+        installmentAmount: installment,
+        remainingBalance: principal,
         status: "PENDING",
         notes: notes || null,
         createdById: user.id,

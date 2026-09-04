@@ -1,21 +1,21 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
-import { hasPermission } from "@/lib/permissions"
 import { getApiUser, getClientIp, getUserAgent } from "@/lib/api-auth"
+import { getWibParts, wibToday, formatWibTime } from "@/lib/wib"
 
 /**
- * Determine attendance status based on clock-in time:
- * - 07:45 to 08:15 → ON_TIME (green)
- * - 08:16 to 08:45 → LATE (yellow)
- * - 08:46 to 09:15 → VERY_LATE (red)
- * - After 09:16 or no clock-in → ABSENT (black)
+ * Determine attendance status based on clock-in time, always evaluated in
+ * Asia/Jakarta (WIB) regardless of the server's timezone:
+ * - before 07:45        → ON_TIME (green)
+ * - 07:45 to 08:15      → ON_TIME (green)
+ * - 08:16 to 08:45      → LATE (yellow)
+ * - 08:46 to 09:15      → VERY_LATE (red)
+ * - after 09:16         → ABSENT (black)
  */
 function getStatusFromClockIn(clockIn: Date): string {
-  const hour = clockIn.getHours()
-  const minute = clockIn.getMinutes()
-  const timeInMinutes = hour * 60 + minute
+  const { hours, minutes } = getWibParts(clockIn)
+  const timeInMinutes = hours * 60 + minutes
 
-  if (timeInMinutes < 7 * 60 + 45) return "ON_TIME"
   if (timeInMinutes <= 8 * 60 + 15) return "ON_TIME"
   if (timeInMinutes <= 8 * 60 + 45) return "LATE"
   if (timeInMinutes <= 9 * 60 + 15) return "VERY_LATE"
@@ -46,7 +46,8 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  // Get all attendance records for this month — use UTC to match stored dates
+  // Attendance dates are stored as UTC-midnight Date objects whose calendar
+  // date equals the WIB date, so query the month with the same encoding.
   const startDate = new Date(Date.UTC(year, month - 1, 1))
   const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59))
 
@@ -100,15 +101,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Profil karyawan tidak ditemukan" }, { status: 404 })
   }
 
-  // Check if already clocked in today — use UTC date to avoid timezone drift
+  // "Today" means the WIB calendar day (e.g. 07:00 WIB on the 4th is the 4th,
+  // not the 3rd). Store the date as a UTC-midnight Date whose calendar date
+  // matches the WIB date.
   const now = new Date()
-  const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
-  const todayUtcStr = todayUtc.toISOString().slice(0, 10) // e.g. "2026-09-01"
+  const today = wibToday()
 
   const existing = await prisma.attendance.findFirst({
     where: {
       employeeId: employee.id,
-      attendanceDate: todayUtc,
+      attendanceDate: today,
     },
   })
 
@@ -131,7 +133,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Anda sudah melakukan absensi hari ini", existingId: existing.id }, { status: 400 })
   }
 
-  // Clock in — determine status based on local time
+  // Clock in — determine status based on WIB wall-clock time
   const clockInTime = now
   const attendanceStatus = getStatusFromClockIn(clockInTime)
 
@@ -139,13 +141,12 @@ export async function POST(request: NextRequest) {
   if (attendanceStatus === "LATE" || attendanceStatus === "VERY_LATE") status = "LATE"
   if (attendanceStatus === "ABSENT") status = "ABSENT"
 
-  const timeStr = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
-  const notes = `Absen masuk: ${timeStr} • Status: ${attendanceStatus}`
+  const notes = `Absen masuk: ${formatWibTime(now)} WIB • Status: ${attendanceStatus}`
 
   const attendance = await prisma.attendance.create({
     data: {
       employeeId: employee.id,
-      attendanceDate: todayUtc,
+      attendanceDate: today,
       clockIn: clockInTime,
       status,
       notes,

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
 import { Plus } from "lucide-react"
+import Link from "next/link"
 
 export default async function LoansPage({
   searchParams,
@@ -70,10 +71,10 @@ export default async function LoansPage({
           <p className="text-sm text-[var(--muted-foreground)] mt-1">Kelola pinjaman karyawan</p>
         </div>
         {hasPermission(role, "loans.create") && (
-          <a href="/dashboard/employees/loans/new" className="inline-flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors">
+          <Link href="/dashboard/employees/loans/new" className="inline-flex items-center gap-2 px-4 py-2 bg-[#013434] text-white rounded-md text-sm font-medium hover:bg-[#072122] transition-colors">
             <Plus size={16} />
             Tambah Pinjaman
-          </a>
+          </Link>
         )}
       </div>
 
@@ -102,7 +103,6 @@ export default async function LoansPage({
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Karyawan</th>
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Tanggal</th>
                 <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Pokok</th>
-                <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Cicilan/Bulan</th>
                 <th className="px-4 py-3 text-right font-medium text-[var(--muted-foreground)]">Sisa Balance</th>
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Status</th>
                 <th className="px-4 py-3 text-left font-medium text-[var(--muted-foreground)]">Pembayaran</th>
@@ -111,7 +111,7 @@ export default async function LoansPage({
             <tbody className="divide-y divide-[var(--border)]">
               {loans.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-[var(--muted-foreground)]">Belum ada data pinjaman.</td>
+                  <td colSpan={6} className="px-4 py-12 text-center text-[var(--muted-foreground)]">Belum ada data pinjaman.</td>
                 </tr>
               ) : (
                 loans.map((loan) => (
@@ -122,7 +122,6 @@ export default async function LoansPage({
                     </td>
                     <td className="px-4 py-3 text-[var(--foreground)]">{formatDate(loan.loanDate)}</td>
                     <td className="px-4 py-3 text-right font-medium text-[var(--foreground)]">{formatCurrency(Number(loan.principalAmount))}</td>
-                    <td className="px-4 py-3 text-right text-[var(--foreground)]">{formatCurrency(Number(loan.installmentAmount))}</td>
                     <td className="px-4 py-3 text-right font-medium text-amber-600">{formatCurrency(Number(loan.remainingBalance))}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[loan.status] || "bg-[var(--muted)] text-[var(--muted-foreground)]"}`}>

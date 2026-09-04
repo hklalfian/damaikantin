@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Calendar, Clock, CheckCircle, AlertTriangle, XCircle, Loader2 } from "lucide-react"
-import { useSession } from "next-auth/react"
+import { useCallback, useEffect, useState } from "react"
+import { Clock, CheckCircle, AlertTriangle, Loader2 } from "lucide-react"
+import { getWibParts, formatWibTime } from "@/lib/wib"
 
 interface AttendanceRecord {
   date: string
@@ -29,7 +29,7 @@ interface AttendanceSummary {
 }
 
 export default function CrewAttendancePage() {
-  const { data: session } = useSession()
+  const wibNow = getWibParts(new Date())
   const [records, setRecords] = useState<AttendanceRecord[]>([])
   const [employee, setEmployee] = useState<EmployeeInfo | null>(null)
   const [summary, setSummary] = useState<AttendanceSummary>({
@@ -44,15 +44,10 @@ export default function CrewAttendancePage() {
   const [clockInError, setClockInError] = useState("")
   const [clockInSuccess, setClockInSuccess] = useState(false)
 
-  const now = new Date()
-  const [currentMonth, setCurrentMonth] = useState(now.getMonth() + 1)
-  const [currentYear, setCurrentYear] = useState(now.getFullYear())
+  const [currentMonth, setCurrentMonth] = useState(wibNow.month)
+  const [currentYear, setCurrentYear] = useState(wibNow.year)
 
-  useEffect(() => {
-    fetchAttendance()
-  }, [currentMonth, currentYear])
-
-  async function fetchAttendance() {
+  const fetchAttendance = useCallback(async () => {
     setIsLoading(true)
     try {
       const res = await fetch(`/api/crew/attendance?month=${currentMonth}&year=${currentYear}`)
@@ -66,7 +61,16 @@ export default function CrewAttendancePage() {
       console.error("Failed to fetch attendance:", error)
     }
     setIsLoading(false)
-  }
+  }, [currentMonth, currentYear])
+
+  useEffect(() => {
+    // Defer so setState is not called synchronously from the effect body
+    // (react-hooks/set-state-in-effect)
+    const id = setTimeout(() => {
+      void fetchAttendance()
+    }, 0)
+    return () => clearTimeout(id)
+  }, [fetchAttendance])
 
   async function handleClockIn() {
     setIsClockingIn(true)
@@ -134,8 +138,9 @@ export default function CrewAttendancePage() {
 
   const daysInMonth = getDaysInMonth(currentMonth, currentYear)
   const firstDay = new Date(currentYear, currentMonth - 1, 1).getDay()
-  const today = new Date()
-  const isCurrentMonth = currentMonth === today.getMonth() + 1 && currentYear === today.getFullYear()
+  const isCurrentMonth = currentMonth === wibNow.month && currentYear === wibNow.year
+  // Day cells are compared against the WIB calendar date
+  const wibTodayRef = new Date(Date.UTC(wibNow.year, wibNow.month - 1, wibNow.day))
 
   const monthNames = [
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -150,7 +155,9 @@ export default function CrewAttendancePage() {
     return s.slice(0, 10) // "2026-09-01" from ISO string
   }
 
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  // "Today" follows the WIB calendar day (records are stored that way), so a
+  // user in another timezone still sees the correct status.
+  const todayStr = `${wibNow.year}-${String(wibNow.month).padStart(2, '0')}-${String(wibNow.day).padStart(2, '0')}`
   const todayRecord = records.find((r) => toDateStr(r.date) === todayStr)
 
   const hasClockedInToday = !!todayRecord
@@ -298,9 +305,9 @@ export default function CrewAttendancePage() {
               {/* Day cells */}
               {Array.from({ length: daysInMonth }).map((_, i) => {
                 const day = i + 1
-                const date = new Date(currentYear, currentMonth - 1, day)
-                const isToday = isCurrentMonth && day === today.getDate()
-                const isFuture = date > today
+                const cellRef = new Date(Date.UTC(currentYear, currentMonth - 1, day))
+                const isToday = isCurrentMonth && day === wibNow.day
+                const isFuture = cellRef > wibTodayRef
 
                 // Find attendance record for this day
                 const targetStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`
@@ -315,7 +322,7 @@ export default function CrewAttendancePage() {
                 } else if (record) {
                   bgColor = getStatusColor(record.attendanceStatus)
                   statusLabel = getStatusLabel(record.attendanceStatus)
-                } else if (isCurrentMonth && day <= today.getDate()) {
+                } else if (isCurrentMonth && cellRef < wibTodayRef) {
                   // Past day with no record = absent
                   bgColor = "bg-gray-800 border-gray-900 text-white"
                   statusLabel = "Tidak Hadir"
@@ -332,7 +339,7 @@ export default function CrewAttendancePage() {
                     </span>
                     {record && record.clockIn && (
                       <span className={`text-[10px] mt-0.5 ${bgColor.includes("white") ? "text-gray-300" : "text-current opacity-70"}`}>
-                        {new Date(record.clockIn).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
+                        {formatWibTime(new Date(record.clockIn))}
                       </span>
                     )}
                     {isToday && (

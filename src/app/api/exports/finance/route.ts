@@ -3,6 +3,29 @@ import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { getApiUser, getBusinessUnitScopeFilter, getClientIp, getUserAgent } from "@/lib/api-auth"
 
+// Exports rebuild an entire workbook — allow up to 60s (Vercel Hobby max)
+export const maxDuration = 60
+
+/**
+ * Fetch a full result set in bounded batches instead of one unbounded
+ * findMany that loads every row into memory at once. Results are concatenated
+ * in the same order each batch was requested, so output is identical.
+ */
+async function fetchAllInBatches<T>(
+  fetchBatch: (skip: number, take: number) => Promise<T[]>,
+  take = 5000
+): Promise<T[]> {
+  const all: T[] = []
+  let skip = 0
+  for (;;) {
+    const batch = await fetchBatch(skip, take)
+    all.push(...batch)
+    if (batch.length < take) break
+    skip += take
+  }
+  return all
+}
+
 export async function POST(request: NextRequest) {
   const user = await getApiUser()
   if (!user) {
@@ -39,11 +62,15 @@ export async function POST(request: NextRequest) {
     switch (reportType) {
       case "finance":
       case "income": {
-        const records = await prisma.income.findMany({
-          where: reportType === "income" ? where : { ...where },
-          include: { businessUnit: true },
-          orderBy: { transactionDate: "desc" },
-        })
+        const records = await fetchAllInBatches((skip, take) =>
+          prisma.income.findMany({
+            where: reportType === "income" ? where : { ...where },
+            include: { businessUnit: { select: { name: true } } },
+            orderBy: { transactionDate: "desc" },
+            skip,
+            take,
+          })
+        )
         data = records.map((r) => ({
           tanggal: r.transactionDate,
           unit: r.businessUnit.name,
@@ -57,11 +84,15 @@ export async function POST(request: NextRequest) {
         break
       }
       case "expense": {
-        const records = await prisma.expense.findMany({
-          where,
-          include: { businessUnit: true },
-          orderBy: { transactionDate: "desc" },
-        })
+        const records = await fetchAllInBatches((skip, take) =>
+          prisma.expense.findMany({
+            where,
+            include: { businessUnit: { select: { name: true } } },
+            orderBy: { transactionDate: "desc" },
+            skip,
+            take,
+          })
+        )
         data = records.map((r) => ({
           tanggal: r.transactionDate,
           unit: r.businessUnit.name,
@@ -75,11 +106,15 @@ export async function POST(request: NextRequest) {
         break
       }
       case "employees": {
-        const records = await prisma.employee.findMany({
-          where: scopeFilter,
-          include: { businessUnit: true },
-          orderBy: { fullName: "asc" },
-        })
+        const records = await fetchAllInBatches((skip, take) =>
+          prisma.employee.findMany({
+            where: scopeFilter,
+            include: { businessUnit: { select: { name: true } } },
+            orderBy: { fullName: "asc" },
+            skip,
+            take,
+          })
+        )
         data = records.map((r) => ({
           kode: r.employeeCode,
           nama: r.fullName,
@@ -109,11 +144,15 @@ export async function POST(request: NextRequest) {
         break
       }
       case "loans": {
-        const records = await prisma.employeeLoan.findMany({
-          where: loanScopeFilter,
-          include: { employee: { select: { fullName: true, employeeCode: true } } },
-          orderBy: { createdAt: "desc" },
-        })
+        const records = await fetchAllInBatches((skip, take) =>
+          prisma.employeeLoan.findMany({
+            where: loanScopeFilter,
+            include: { employee: { select: { fullName: true, employeeCode: true } } },
+            orderBy: { createdAt: "desc" },
+            skip,
+            take,
+          })
+        )
         data = records.map((r) => ({
           karyawan: r.employee.fullName,
           tanggal: r.loanDate,
@@ -126,11 +165,15 @@ export async function POST(request: NextRequest) {
         break
       }
       case "assets": {
-        const records = await prisma.asset.findMany({
-          where: scopeFilter,
-          include: { businessUnit: true },
-          orderBy: { createdAt: "desc" },
-        })
+        const records = await fetchAllInBatches((skip, take) =>
+          prisma.asset.findMany({
+            where: scopeFilter,
+            include: { businessUnit: { select: { name: true } } },
+            orderBy: { createdAt: "desc" },
+            skip,
+            take,
+          })
+        )
         data = records.map((r) => ({
           kode: r.assetCode,
           nama: r.name,

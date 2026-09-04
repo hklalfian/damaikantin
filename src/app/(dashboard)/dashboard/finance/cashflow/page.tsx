@@ -201,6 +201,7 @@ export default async function CashflowPage({
       <CashflowContent
         selectedDate={dateStr || new Date().toISOString().split("T")[0]}
         initialTransactions={initialTransactions}
+        businessUnits={businessUnits.map((u) => ({ id: u.id, name: u.name, code: u.code }))}
         businessUnitId={businessUnitId}
       />
 

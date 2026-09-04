@@ -38,7 +38,7 @@ Browser → Vercel → Next.js App Router → Service Layer → Prisma → Neon 
 
 ## 4. Database Architecture
 
-**16 entities** with proper relational integrity:
+**14 entities** with proper relational integrity:
 
 - User, Role, Permission, RolePermission
 - BusinessUnit
@@ -46,7 +46,6 @@ Browser → Vercel → Next.js App Router → Service Layer → Prisma → Neon 
 - EmployeeLoan, EmployeeLoanPayment
 - Asset
 - Income, Expense
-- MobilityRecord, ElectricityRecord
 - AuditLog, ExportLog
 
 **Indexes** on all frequently queried columns. UUID primary keys. Proper foreign key constraints.
@@ -175,7 +174,6 @@ Each shows: income, expense, net, employees, assets, loans.
 - 30 days of attendance records
 - 2 employee loans with payments
 - 8 assets
-- 14 days of mobility and electricity records
 
 ## 19. Known Limitations
 

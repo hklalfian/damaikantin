@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Duplicated worktree checkouts & tooling output
+    ".claude/**",
+    "node_modules/**",
   ]),
 ]);
 

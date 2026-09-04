@@ -21,7 +21,6 @@ import {
   CreditCard,
   Package,
   Truck,
-  Zap,
   FileText,
   Shield,
   Settings,
@@ -74,6 +73,7 @@ const navItems: NavItem[] = [
       { label: "Pemasukan", href: "/dashboard/finance/income", icon: <TrendingUp size={18} /> },
       { label: "Pengeluaran", href: "/dashboard/finance/expense", icon: <TrendingUp size={18} className="rotate-180" /> },
       { label: "Kas", href: "/dashboard/finance/cashflow", icon: <Wallet size={18} /> },
+      { label: "Operations", href: "/dashboard/operations", icon: <Truck size={18} />, permission: "operations.view" },
       { label: "Rekap", href: "/dashboard/finance/recap", icon: <BarChart3 size={18} /> },
     ],
   },
@@ -88,15 +88,6 @@ const navItems: NavItem[] = [
     ],
   },
   { label: "Assets", href: "/dashboard/assets", icon: <Package size={18} />, permission: "assets.view" },
-  {
-    label: "Operations",
-    icon: <Truck size={18} />,
-    permission: "operations.view",
-    children: [
-      { label: "Market", href: "/dashboard/operations/market", icon: <ShoppingBag size={18} /> },
-      { label: "Cafe", href: "/dashboard/operations/cafe", icon: <Coffee size={18} /> },
-    ],
-  },
   { label: "Reports", href: "/dashboard/reports", icon: <FileText size={18} />, permission: "reports.view" },
   { label: "Users", href: "/dashboard/users", icon: <Shield size={18} />, permission: "users.view" },
   { label: "Audit Logs", href: "/dashboard/audit", icon: <Shield size={18} />, permission: "audit.view" },
@@ -138,7 +129,6 @@ export default function Sidebar({ user }: SidebarProps) {
     Business: true,
     Finance: true,
     Employees: true,
-    Operations: true,
   })
 
   // Filter nav items by user's permissions

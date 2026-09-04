@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
@@ -9,6 +9,7 @@ import {
   createExpenseSchema,
   type CreateExpenseInput,
 } from "@/modules/finance/finance.validation"
+import MoneyInput from "@/components/money-input"
 import { TrendingUp, TrendingDown, Loader2, Plus, X, Clock } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 
@@ -40,33 +41,38 @@ interface TransactionGroup {
 interface CashflowContentProps {
   selectedDate: string
   initialTransactions: Transaction[]
+  businessUnits: BusinessUnit[]
   businessUnitId?: string
 }
 
 export default function CashflowContent({
   selectedDate,
   initialTransactions,
+  businessUnits,
   businessUnitId,
 }: CashflowContentProps) {
   const [activeForm, setActiveForm] = useState<"income" | "expense" | null>(null)
   const [error, setError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [businessUnits, setBusinessUnits] = useState<BusinessUnit[]>([])
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions)
-  const [selectedExpenseBU, setSelectedExpenseBU] = useState("")
   const [selectedIncomeBU, setSelectedIncomeBU] = useState("")
 
-  useEffect(() => {
-    fetch("/api/business-units")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) setBusinessUnits(data.data || [])
-      })
-      .catch(() => {})
-  }, [])
+  // Business units now come from the server page (cached) instead of a
+  // duplicate /api/business-units round-trip on every mount.
 
-  // Fetch transactions for the selected date
+  // Fetch transactions for the selected date. The server page has already
+  // rendered the transactions matching the initial (date, businessUnitId) and
+  // passes them as `initialTransactions` — re-fetching the same data right
+  // after mount was a full duplicate query + HTTP round-trip. We only fetch
+  // when the filters change afterwards. When a businessUnitId filter is
+  // present the server page does not apply it, so the very first fetch is
+  // kept in that edge case to stay correct.
+  const isInitialRender = useRef(true)
   useEffect(() => {
+    if (isInitialRender.current) {
+      isInitialRender.current = false
+      if (!businessUnitId) return
+    }
     const fetchTransactions = async () => {
       try {
         const res = await fetch(`/api/finance/transactions?date=${selectedDate}${businessUnitId ? `&businessUnitId=${businessUnitId}` : ""}`)
@@ -84,9 +90,11 @@ export default function CashflowContent({
   // Income form
   const {
     register: registerIncome,
+    control: controlIncome,
     handleSubmit: handleSubmitIncome,
     formState: { errors: incomeErrors },
     reset: resetIncome,
+    setValue: setValueIncome,
   } = useForm<CreateIncomeInput>({
     resolver: zodResolver(createIncomeSchema),
     defaultValues: {
@@ -99,10 +107,10 @@ export default function CashflowContent({
   // Expense form
   const {
     register: registerExpense,
+    control: controlExpense,
     handleSubmit: handleSubmitExpense,
     formState: { errors: expenseErrors },
     reset: resetExpense,
-    watch: watchExpense,
   } = useForm<CreateExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
     defaultValues: {
@@ -132,10 +140,11 @@ export default function CashflowContent({
       ]
     }
 
-    // Default categories for other business units
+    // Default categories for other business units (wahana, kolam renang, etc.)
+    // are plain sales entries — "Belanja" categories belong on the expense side.
     return [
-      { value: "Belanja via Ratana", label: "Belanja via Ratana" },
-      { value: "Belanja via Mr. Joel", label: "Belanja via Mr. Joel" },
+      { value: "Penjualan", label: "Penjualan" },
+      { value: "Lainnya", label: "Lainnya" },
     ]
   }
 
@@ -162,11 +171,10 @@ export default function CashflowContent({
       }
       resetIncome()
       setActiveForm(null)
-      // Refresh transactions
-      const refreshRes = await fetch(`/api/finance/transactions?date=${selectedDate}${businessUnitId ? `&businessUnitId=${businessUnitId}` : ""}`)
-      const refreshData = await refreshRes.json()
-      if (refreshData.success) setTransactions(refreshData.data || [])
-      // Refresh page to update summary cards
+      // A full reload refreshes the server-rendered summary cards, the
+      // breakdown table and the transaction list in one go — the previous
+      // extra /api/finance/transactions fetch right before the reload was a
+      // redundant duplicate request.
       window.location.reload()
     } catch {
       setError("Terjadi kesalahan. Silakan coba lagi.")
@@ -191,10 +199,6 @@ export default function CashflowContent({
       }
       resetExpense()
       setActiveForm(null)
-      // Refresh transactions
-      const refreshRes = await fetch(`/api/finance/transactions?date=${selectedDate}${businessUnitId ? `&businessUnitId=${businessUnitId}` : ""}`)
-      const refreshData = await refreshRes.json()
-      if (refreshData.success) setTransactions(refreshData.data || [])
       window.location.reload()
     } catch {
       setError("Terjadi kesalahan. Silakan coba lagi.")
@@ -302,6 +306,9 @@ export default function CashflowContent({
                     onChange={(e) => {
                       registerIncome("businessUnitId").onChange(e)
                       setSelectedIncomeBU(e.target.value)
+                      // A category from the previous unit must not leak into this
+                      // unit's entry (e.g. "IPOS via Laura" on a Cafe transaction)
+                      setValueIncome("category", "")
                     }}
                     className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
                   >
@@ -337,13 +344,7 @@ export default function CashflowContent({
                   <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                     Jumlah (Rp) <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="number"
-                    {...registerIncome("amount", { valueAsNumber: true })}
-                    placeholder="0"
-                    min="1"
-                    className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
-                  />
+                  <MoneyInput name="amount" control={controlIncome} placeholder="0" className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
                   {incomeErrors.amount && (
                     <p className="text-xs text-red-500 mt-1">{incomeErrors.amount.message}</p>
                   )}
@@ -447,13 +448,7 @@ export default function CashflowContent({
                   <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                     Jumlah (Rp) <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="number"
-                    {...registerExpense("amount", { valueAsNumber: true })}
-                    placeholder="0"
-                    min="1"
-                    className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
-                  />
+                  <MoneyInput name="amount" control={controlExpense} placeholder="0" className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
                   {expenseErrors.amount && (
                     <p className="text-xs text-red-500 mt-1">{expenseErrors.amount.message}</p>
                   )}

@@ -24,44 +24,61 @@ declare module "next-auth" {
 }
 
 // ---- In-memory rate limiter for login attempts ----
-// Tracks failed attempts per IP+email. Locks out after 5 failures in 15 min.
+// Tracks failed attempts per email (normalized). Keying on email alone (rather
+// than IP+email) means an attacker rotating through spoofed/rotated IPs cannot
+// bypass the lockout by changing the x-forwarded-for header. Lockout: 5
+// failures within a sliding 15-minute window.
 const MAX_ATTEMPTS = 5
 const LOCKOUT_MS = 15 * 60 * 1000 // 15 minutes
-const attempts = new Map<string, { count: number; lockedUntil: number }>()
+interface AttemptEntry {
+  count: number
+  lockedUntil: number
+  firstAttemptAt: number
+}
+const attempts = new Map<string, AttemptEntry>()
 
-function getRateLimitKey(email: string, ip: string) {
-  return `${email.toLowerCase()}:${ip}`
+function getRateLimitKey(email: string) {
+  return email.trim().toLowerCase()
 }
 
-function checkRateLimit(email: string, ip: string): { locked: boolean; remaining: number } {
-  const key = getRateLimitKey(email, ip)
+function checkRateLimit(email: string): { locked: boolean; remaining: number } {
+  const key = getRateLimitKey(email)
   const entry = attempts.get(key)
   const now = Date.now()
 
-  if (entry && entry.lockedUntil > now) {
-    return { locked: true, remaining: 0 }
-  }
-
-  if (entry && entry.lockedUntil <= now) {
-    attempts.delete(key)
+  // Sliding window: any entry older than the window is discarded entirely.
+  if (entry) {
+    if (entry.lockedUntil > now) {
+      return { locked: true, remaining: 0 }
+    }
+    if (now - entry.firstAttemptAt > LOCKOUT_MS) {
+      attempts.delete(key)
+      return { locked: false, remaining: MAX_ATTEMPTS }
+    }
   }
 
   const count = entry?.count || 0
-  return { locked: false, remaining: MAX_ATTEMPTS - count }
+  return { locked: false, remaining: Math.max(0, MAX_ATTEMPTS - count) }
 }
 
-function recordFailedAttempt(email: string, ip: string) {
-  const key = getRateLimitKey(email, ip)
-  const entry = attempts.get(key) || { count: 0, lockedUntil: 0 }
+function recordFailedAttempt(email: string) {
+  const key = getRateLimitKey(email)
+  const now = Date.now()
+  let entry = attempts.get(key)
+
+  // Window expired since the last failure — start a fresh window.
+  if (!entry || now - entry.firstAttemptAt > LOCKOUT_MS) {
+    entry = { count: 0, lockedUntil: 0, firstAttemptAt: now }
+  }
   entry.count += 1
   if (entry.count >= MAX_ATTEMPTS) {
-    entry.lockedUntil = Date.now() + LOCKOUT_MS
+    entry.lockedUntil = now + LOCKOUT_MS
   }
   attempts.set(key, entry)
 }
 
-function clearAttempts(email: string, ip: string) {
-  attempts.delete(getRateLimitKey(email, ip))
+function clearAttempts(email: string) {
+  attempts.delete(getRateLimitKey(email))
 }
 
 // Clean up expired entries periodically (skipped on serverless —
@@ -70,7 +87,8 @@ if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.VERCEL === undefined) {
   setInterval(() => {
     const now = Date.now()
     for (const [key, entry] of attempts.entries()) {
-      if (entry.lockedUntil <= now && entry.count === 0) {
+      const windowExpired = now - entry.firstAttemptAt > LOCKOUT_MS
+      if (entry.lockedUntil <= now && windowExpired) {
         attempts.delete(key)
       }
     }
@@ -120,7 +138,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             return null
           }
 
-          const email = String(credentials.email)
+          const email = String(credentials.email).trim().toLowerCase()
           const password = String(credentials.password)
 
           // Extract IP from request headers
@@ -130,7 +148,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             "unknown"
 
           // Rate limit check
-          const { locked, remaining } = checkRateLimit(email, ip)
+          const { locked, remaining } = checkRateLimit(email)
           if (locked) {
             // Audit: rate limited (non-blocking)
             auditAfterResponse({
@@ -159,7 +177,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           const user = await userPromise
 
           if (!user) {
-            recordFailedAttempt(email, ip)
+            recordFailedAttempt(email)
             // Audit: failed login — user not found (non-blocking)
             auditAfterResponse({
               userId: null,
@@ -185,7 +203,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           const isValid = await bcrypt.compare(password, user.password)
 
           if (!isValid) {
-            recordFailedAttempt(email, ip)
+            recordFailedAttempt(email)
             // Audit: failed login — wrong password (non-blocking)
             auditAfterResponse({
               userId: user.id,
@@ -198,7 +216,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }
 
           // Success — clear rate limit attempts
-          clearAttempts(email, ip)
+          clearAttempts(email)
 
           // lastLoginAt + audit log are side effects: run them after the
           // response is sent so they don't add ~2 DB round-trips to login.

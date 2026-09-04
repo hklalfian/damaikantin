@@ -105,8 +105,6 @@ model User {
   createdLoans    EmployeeLoan[] @relation("CreatedLoans")
   approvedLoans   EmployeeLoan[] @relation("ApprovedLoans")
   loanPayments    EmployeeLoanPayment[]
-  mobilityLogs    MobilityRecord[]
-  electricityLogs ElectricityRecord[]
   auditLogs       AuditLog[]
   exportLogs      ExportLog[]
   notifications   Notification[]
@@ -164,8 +162,6 @@ model BusinessUnit {
   income           Income[]
   expenses         Expense[]
   assets           Asset[]
-  mobilityRecords  MobilityRecord[]
-  electricityLogs  ElectricityRecord[]
   reports          Report[]
   userAssignments  UserBusinessUnit[]
 }
@@ -286,8 +282,6 @@ model Asset {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  mobilityRecords MobilityRecord[]
-
   @@index([businessUnitId])
   @@index([status])
   @@index([category])
@@ -313,6 +307,10 @@ model Income {
   @@index([businessUnitId])
   @@index([status])
   @@index([createdById])
+  // Composite indexes for the dominant read pattern:
+  // WHERE status = 'ACTIVE' AND transactionDate >= ... [AND businessUnitId = ...]
+  @@index([status, transactionDate])
+  @@index([businessUnitId, transactionDate])
 }
 
 model Expense {
@@ -336,40 +334,10 @@ model Expense {
   @@index([businessUnitId])
   @@index([status])
   @@index([createdById])
-}
-
-model MobilityRecord {
-  id             String       @id @default(uuid()) @db.Uuid
-  businessUnitId String       @db.Uuid
-  businessUnit   BusinessUnit @relation(fields: [businessUnitId], references: [id])
-  assetId        String?      @db.Uuid
-  asset          Asset?       @relation(fields: [assetId], references: [id])
-  recordDate     DateTime     @db.Date
-  status         String       @db.VarChar(50)
-  usage          String?      @db.Text
-  notes          String?      @db.Text
-  recordedById   String       @db.Uuid
-  recordedBy     User         @relation(fields: [recordedById], references: [id])
-  createdAt      DateTime     @default(now())
-
-  @@index([businessUnitId])
-  @@index([recordDate])
-}
-
-model ElectricityRecord {
-  id             String       @id @default(uuid()) @db.Uuid
-  businessUnitId String       @db.Uuid
-  businessUnit   BusinessUnit @relation(fields: [businessUnitId], references: [id])
-  recordDate     DateTime     @db.Date
-  meterReading   Decimal?     @db.Decimal(10, 2)
-  usageReading   Decimal?     @db.Decimal(10, 2)
-  notes          String?      @db.Text
-  recordedById   String       @db.Uuid
-  recordedBy     User         @relation(fields: [recordedById], references: [id])
-  createdAt      DateTime     @default(now())
-
-  @@index([businessUnitId])
-  @@index([recordDate])
+  // Composite indexes for the dominant read pattern:
+  // WHERE status = 'ACTIVE' AND transactionDate >= ... [AND businessUnitId = ...]
+  @@index([status, transactionDate])
+  @@index([businessUnitId, transactionDate])
 }
 
 model AuditLog {
@@ -392,6 +360,9 @@ model AuditLog {
   @@index([recordType])
   @@index([recordId])
   @@index([createdAt])
+  // Audit page lists by recency; filtering by module/action benefits from
+  // the composite instead of bitmap-combining single-column indexes.
+  @@index([module, createdAt])
 }
 
 model ExportLog {
@@ -422,6 +393,8 @@ model Notification {
   @@index([userId])
   @@index([isRead])
   @@index([createdAt])
+  // Cover the per-user inbox query: WHERE userId = ? ORDER BY createdAt DESC
+  @@index([userId, createdAt])
 }
 
 model Report {

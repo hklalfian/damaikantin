@@ -1,9 +1,17 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { MoneyInputControlled } from "@/components/money-input"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
+
+interface EmployeeOption {
+  id: string
+  fullName: string
+  employeeCode: string
+  employmentStatus: string
+}
 
 export default function NewLoanPage() {
   const router = useRouter()
@@ -13,9 +21,18 @@ export default function NewLoanPage() {
     employeeId: "",
     loanDate: new Date().toISOString().split("T")[0],
     principalAmount: "",
-    installmentAmount: "",
     notes: "",
   })
+  const [employees, setEmployees] = useState<EmployeeOption[]>([])
+
+  useEffect(() => {
+    fetch("/api/employees?pageSize=500&employmentStatus=ACTIVE")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) setEmployees(data.data.items || [])
+      })
+      .catch(() => {})
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -27,8 +44,7 @@ export default function NewLoanPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
-          principalAmount: Number(formData.principalAmount),
-          installmentAmount: Number(formData.installmentAmount),
+          principalAmount: Number(formData.principalAmount.replace(/\D/g, "") || 0),
         }),
       })
       const result = await response.json()
@@ -60,8 +76,18 @@ export default function NewLoanPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Employee ID <span className="text-red-500">*</span></label>
-              <input type="text" value={formData.employeeId} onChange={(e) => setFormData({ ...formData, employeeId: e.target.value })} required className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" placeholder="UUID karyawan" />
+              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Karyawan <span className="text-red-500">*</span></label>
+              <select
+                value={formData.employeeId}
+                onChange={(e) => setFormData({ ...formData, employeeId: e.target.value })}
+                required
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              >
+                <option value="">Pilih Karyawan</option>
+                {employees.map((emp) => (
+                  <option key={emp.id} value={emp.id}>{emp.employeeCode} - {emp.fullName}</option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Tanggal Pinjam <span className="text-red-500">*</span></label>
@@ -69,15 +95,9 @@ export default function NewLoanPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Jumlah Pokok (Rp) <span className="text-red-500">*</span></label>
-              <input type="number" value={formData.principalAmount} onChange={(e) => setFormData({ ...formData, principalAmount: e.target.value })} required min="1" className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Cicilan/Bulan (Rp) <span className="text-red-500">*</span></label>
-              <input type="number" value={formData.installmentAmount} onChange={(e) => setFormData({ ...formData, installmentAmount: e.target.value })} required min="1" className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
-            </div>
+          <div>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Jumlah Pokok (Rp) <span className="text-red-500">*</span></label>
+            <MoneyInputControlled value={formData.principalAmount} onValueChange={(d) => setFormData({ ...formData, principalAmount: d })} placeholder="0" className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
           </div>
 
           <div>
