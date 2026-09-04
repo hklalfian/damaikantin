@@ -231,7 +231,7 @@ async function main() {
     },
   })
 
-  const dev = await prisma.user.upsert({
+  await prisma.user.upsert({
     where: { email: "dev@damaikantin.com" },
     update: {},
     create: {
@@ -477,7 +477,7 @@ async function main() {
     },
   })
 
-  const loan2 = await prisma.employeeLoan.create({
+  await prisma.employeeLoan.create({
     data: {
       employeeId: createdEmployees[1].id,
       loanDate: new Date("2026-08-01"),
