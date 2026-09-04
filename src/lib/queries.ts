@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache"
 import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/db"
+import { toWibDate } from "@/lib/wib"
 
 /**
  * Cached data helpers.
@@ -60,8 +61,10 @@ export type MonthlyChartData = {
  */
 export const getCachedMonthlyChart = unstable_cache(
   async (year: number, monthIndex: number, unitIds: string[] | null): Promise<MonthlyChartData> => {
-    const startOfMonth = new Date(year, monthIndex, 1)
-    const endOfMonth = new Date(year, monthIndex + 1, 0, 23, 59, 59)
+    // transactionDate is a DATE column holding the WIB calendar date; month
+    // boundaries must be UTC midnights so the previous month does not leak in.
+    const startOfMonth = new Date(Date.UTC(year, monthIndex, 1))
+    const endOfMonth = new Date(Date.UTC(year, monthIndex + 1, 1)) // exclusive
     const unitWhere =
       unitIds && unitIds.length > 0 ? { businessUnitId: { in: unitIds } } : {}
     const unitClause =
@@ -75,7 +78,7 @@ export const getCachedMonthlyChart = unstable_cache(
         _sum: { amount: true },
         where: {
           status: "ACTIVE",
-          transactionDate: { gte: startOfMonth },
+          transactionDate: { gte: startOfMonth, lt: endOfMonth },
           ...unitWhere,
         },
       }),
@@ -88,13 +91,13 @@ export const getCachedMonthlyChart = unstable_cache(
           SELECT amount, "transactionDate", 'INCOME' as type FROM "Income"
           WHERE status = 'ACTIVE'
             AND "transactionDate" >= ${startOfMonth}
-            AND "transactionDate" <= ${endOfMonth}
+            AND "transactionDate" < ${endOfMonth}
             ${unitClause}
         UNION ALL
           SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense"
           WHERE status = 'ACTIVE'
             AND "transactionDate" >= ${startOfMonth}
-            AND "transactionDate" <= ${endOfMonth}
+            AND "transactionDate" < ${endOfMonth}
             ${unitClause}
         ) combined
         GROUP BY EXTRACT(DAY FROM "transactionDate")
@@ -205,9 +208,10 @@ export interface DashboardStats {
  */
 export const getDashboardStats = unstable_cache(
   async (): Promise<DashboardStats> => {
-    const now = new Date()
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+    // "today" and "this month" mean the WIB calendar date/month (DATE columns
+    // hold WIB dates), so boundaries use the UTC-midnight encoding — see lib/wib.ts.
+    const startOfDay = toWibDate(new Date())
+    const startOfMonth = new Date(Date.UTC(startOfDay.getUTCFullYear(), startOfDay.getUTCMonth(), 1))
 
     const [
       dailyIncome,

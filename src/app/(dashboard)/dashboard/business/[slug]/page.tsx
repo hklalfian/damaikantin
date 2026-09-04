@@ -4,6 +4,7 @@ import { formatCurrency } from "@/lib/utils"
 import { hasPermission, getScopeLevel } from "@/lib/permissions"
 import { getSession } from "@/lib/auth-helpers"
 import { getCached6MonthSeriesByUnit } from "@/lib/queries"
+import { toWibDate } from "@/lib/wib"
 import { TrendingUp, TrendingDown, Users, Package } from "lucide-react"
 import BusinessUnitChartLazy from "@/components/dashboard/business-unit-chart-lazy"
 
@@ -60,8 +61,9 @@ export default async function BusinessUnitPage({
     notFound()
   }
 
-  const now = new Date()
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+  // Month boundary uses the WIB calendar (DATE columns store WIB dates) — see lib/wib.ts.
+  const wibToday = toWibDate(new Date())
+  const startOfMonth = new Date(Date.UTC(wibToday.getUTCFullYear(), wibToday.getUTCMonth(), 1))
 
   const [incomeResult, expenseResult, employeeCount, assetCount] = await Promise.all([
     prisma.income.aggregate({

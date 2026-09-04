@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { createExpenseSchema, type CreateExpenseInput } from "@/modules/finance/finance.validation"
 import { OPERATIONAL_EXPENSE_CATEGORIES } from "@/modules/operations/operations"
 import MoneyInput from "@/components/money-input"
+import { formatWibDate } from "@/lib/wib"
 import { Loader2, Plus, X } from "lucide-react"
 
 interface OperationalExpenseFormProps {
@@ -30,7 +31,7 @@ export default function OperationalExpenseForm({ businessUnitId, businessUnitNam
   } = useForm<CreateExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
     defaultValues: {
-      transactionDate: new Date().toISOString().split("T")[0],
+      transactionDate: formatWibDate(new Date()),
       businessUnitId,
       category: "",
       paymentMethod: "CASH",
@@ -55,7 +56,7 @@ export default function OperationalExpenseForm({ businessUnitId, businessUnitNam
         return
       }
       reset({
-        transactionDate: new Date().toISOString().split("T")[0],
+        transactionDate: formatWibDate(new Date()),
         businessUnitId,
         category: "",
         paymentMethod: "CASH",

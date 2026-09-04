@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { MoneyInputControlled } from "@/components/money-input"
+import { formatWibDate } from "@/lib/wib"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 
@@ -19,7 +20,7 @@ export default function NewLoanPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formData, setFormData] = useState({
     employeeId: "",
-    loanDate: new Date().toISOString().split("T")[0],
+    loanDate: formatWibDate(new Date()),
     principalAmount: "",
     notes: "",
   })

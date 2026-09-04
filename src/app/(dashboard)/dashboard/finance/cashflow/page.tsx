@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
 import { getBusinessUnits } from "@/lib/queries"
+import { formatWibDate, parseWibDate, addUtcDays, toWibDate } from "@/lib/wib"
 import { TrendingUp, TrendingDown, Wallet } from "lucide-react"
 import CashflowContent from "./cashflow-content"
 
@@ -23,9 +24,11 @@ export default async function CashflowPage({
   const params = await searchParams
   const dateStr = typeof params.date === "string" ? params.date : ""
   const businessUnitId = typeof params.businessUnitId === "string" ? params.businessUnitId : ""
-  const date = dateStr ? new Date(dateStr) : new Date()
-  const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59)
+  // transactionDate is a DATE column holding the WIB calendar date. Ranges must
+  // use the UTC-midnight encoding (see lib/wib.ts); local-time constructors
+  // would spill one extra (previous) day into the filter.
+  const startOfDay = dateStr ? parseWibDate(dateStr) : toWibDate(new Date())
+  const endOfDay = addUtcDays(startOfDay, 1) // exclusive upper bound
 
   const [incomeResult, expenseResult, businessUnits] = await Promise.all([
     prisma.income.aggregate({
@@ -33,7 +36,7 @@ export default async function CashflowPage({
       _count: true,
       where: {
         status: "ACTIVE",
-        transactionDate: { gte: startOfDay, lte: endOfDay },
+        transactionDate: { gte: startOfDay, lt: endOfDay },
       },
     }),
     prisma.expense.aggregate({
@@ -41,7 +44,7 @@ export default async function CashflowPage({
       _count: true,
       where: {
         status: "ACTIVE",
-        transactionDate: { gte: startOfDay, lte: endOfDay },
+        transactionDate: { gte: startOfDay, lt: endOfDay },
       },
     }),
     getBusinessUnits(),
@@ -59,7 +62,7 @@ export default async function CashflowPage({
       _count: true,
       where: {
         status: "ACTIVE",
-        transactionDate: { gte: startOfDay, lte: endOfDay },
+        transactionDate: { gte: startOfDay, lt: endOfDay },
       },
     }),
     prisma.expense.groupBy({
@@ -68,7 +71,7 @@ export default async function CashflowPage({
       _count: true,
       where: {
         status: "ACTIVE",
-        transactionDate: { gte: startOfDay, lte: endOfDay },
+        transactionDate: { gte: startOfDay, lt: endOfDay },
       },
     }),
   ])
@@ -89,7 +92,7 @@ export default async function CashflowPage({
     prisma.income.findMany({
       where: {
         status: "ACTIVE",
-        transactionDate: { gte: startOfDay, lte: endOfDay },
+        transactionDate: { gte: startOfDay, lt: endOfDay },
       },
       include: { businessUnit: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
@@ -97,7 +100,7 @@ export default async function CashflowPage({
     prisma.expense.findMany({
       where: {
         status: "ACTIVE",
-        transactionDate: { gte: startOfDay, lte: endOfDay },
+        transactionDate: { gte: startOfDay, lt: endOfDay },
       },
       include: { businessUnit: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
@@ -141,7 +144,7 @@ export default async function CashflowPage({
           <input
             type="date"
             name="date"
-            defaultValue={dateStr || new Date().toISOString().split("T")[0]}
+            defaultValue={dateStr || formatWibDate(new Date())}
             className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
           />
           <button
@@ -192,14 +195,14 @@ export default async function CashflowPage({
             {formatCurrency(netCashFlow)}
           </p>
           <p className="text-xs text-[var(--muted-foreground)] mt-1">
-            {formatDate(date)}
+            {formatDate(startOfDay)}
           </p>
         </div>
       </div>
 
       {/* Quick Input + Transaction List */}
       <CashflowContent
-        selectedDate={dateStr || new Date().toISOString().split("T")[0]}
+        selectedDate={dateStr || formatWibDate(new Date())}
         initialTransactions={initialTransactions}
         businessUnits={businessUnits.map((u) => ({ id: u.id, name: u.name, code: u.code }))}
         businessUnitId={businessUnitId}

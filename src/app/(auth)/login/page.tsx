@@ -73,7 +73,7 @@ function LoginForm() {
               src="/logo.svg"
               alt="DAMAI KANTIN"
               width={160}
-              height={84}
+              height={83}
               className="brightness-0 invert"
               priority
             />
@@ -123,7 +123,7 @@ function LoginForm() {
                 src="/logo.svg"
                 alt="DAMAI KANTIN"
                 width={120}
-                height={63}
+                height={62}
                 className="mx-auto"
                 priority
               />

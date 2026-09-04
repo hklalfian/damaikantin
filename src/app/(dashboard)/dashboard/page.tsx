@@ -13,6 +13,7 @@ import {
   Activity,
 } from "lucide-react"
 import DashboardCharts from "@/components/dashboard/dashboard-charts"
+import { toWibDate } from "@/lib/wib"
 
 const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
 
@@ -49,13 +50,15 @@ async function buildDashboardView(input: {
   scopedUnitIds: string[] | null
 }): Promise<DashboardView> {
   const { role, roleGroup, name, scopedUnitIds } = input
-  const now = new Date()
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-  const currentYear = now.getFullYear()
-  const currentMonthName = monthNames[now.getMonth()]
-  const daysInMonth = new Date(currentYear, now.getMonth() + 1, 0).getDate()
-  const currentDay = now.getDate()
+  // KPI/chart boundaries follow the WIB calendar (DATE columns store WIB dates),
+  // so derive "today"/"this month" from the UTC-midnight encoding — lib/wib.ts.
+  const startOfDay = toWibDate(new Date())
+  const currentYear = startOfDay.getUTCFullYear()
+  const currentMonthIndex = startOfDay.getUTCMonth()
+  const startOfMonth = new Date(Date.UTC(currentYear, currentMonthIndex, 1))
+  const currentMonthName = monthNames[currentMonthIndex]
+  const daysInMonth = new Date(Date.UTC(currentYear, currentMonthIndex + 1, 0)).getUTCDate()
+  const currentDay = startOfDay.getUTCDate()
 
   let stats: {
     dailyIncome: number
@@ -118,7 +121,7 @@ async function buildDashboardView(input: {
   // Chart data (income per business unit + day-by-day series) is cached for
   // the current month — only today's slice of the day series is volatile, and
   // finance mutations revalidate the "dashboard-stats" tag.
-  const monthlyChart = await getCachedMonthlyChart(currentYear, now.getMonth(), scopedUnitIds)
+  const monthlyChart = await getCachedMonthlyChart(currentYear, currentMonthIndex, scopedUnitIds)
   const monthlyIncomeByBusinessUnit = monthlyChart.byBusinessUnit
   const dailyData = monthlyChart.daySeries
 

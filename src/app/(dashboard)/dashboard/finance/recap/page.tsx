@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { formatCurrency } from "@/lib/utils"
+import { formatWibDate } from "@/lib/wib"
 import { Calendar, TrendingUp, TrendingDown, Wallet } from "lucide-react"
 
 interface RecapData {
@@ -20,7 +21,7 @@ interface RecapData {
 
 export default function RecapPage() {
   const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("daily")
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0])
+  const [date, setDate] = useState(() => formatWibDate(new Date()))
   const [data, setData] = useState<RecapData | null>(null)
   const [loading, setLoading] = useState(true)
 

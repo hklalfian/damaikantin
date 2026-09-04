@@ -113,19 +113,28 @@ Browser → Vercel → Next.js App Router → Service Layer → Prisma → Neon 
 
 ## 12. Business Units
 
-5 business units with dedicated dashboards:
+Dedicated dashboards for each business unit (seed ships 5; the schema
+supports more):
 - Cafe & Dapur
 - Market
 - Flying Fox
-- ATV & Scooter
-- Kolber
+- ATV Trail & Scooter
+- Kolam Renang
+- Archery, Mini Golf, Radio Control (recreation units)
 
 Each shows: income, expense, net, employees, assets, loans.
 
 ## 13. Operations
 
-- **Market:** Mobility records, Electricity records, operational status
-- **Cafe:** Mobility records, Electricity records, operational status
+A unified Operations page (permission `operations.view`) covers operational
+spend for the units that run it — Market and Cafe & Dapur — side by side:
+- Business unit operational status (OPERATIONAL / WARNING / MAINTENANCE / OFFLINE)
+- Quick input of operational expenses (categories: BBM / Minyak Kendaraan,
+  Tagihan Listrik, Perawatan & Perbaikan, Operasional Lainnya)
+- Latest operational expenses per unit
+
+Operational expenses are ordinary `Expense` records tagged with the operational
+categories above, so they roll up into finance totals and exports automatically.
 
 ## 14. Reporting & Export
 
@@ -207,7 +216,7 @@ Cafe & Dapur                   ✅
 Market                         ✅
 Flying Fox                     ✅
 ATV & Scooter                  ✅
-Kolber                         ✅
+Kolam Renang                   ✅
 Income                         ✅
 Expense                        ✅
 Cash Flow                      ✅
@@ -219,10 +228,7 @@ Attendance                     ✅
 Employee Loans                 ✅
 Loan Payments                  ✅
 Assets                         ✅
-Market Mobility                ✅
-Market Electricity             ✅
-Cafe Mobility                  ✅
-Cafe Electricity               ✅
+Operations (Market & Cafe)     ✅
 PDF Export                     ✅
 Excel Export                   ✅
 Audit Logs                     ✅

@@ -157,7 +157,7 @@ export default function Sidebar({ user }: SidebarProps) {
             src="/logo.svg"
             alt="DK"
             width={32}
-            height={32}
+            height={17}
             className="rounded-lg flex-shrink-0 brightness-0 invert"
           />
           {!collapsed && (

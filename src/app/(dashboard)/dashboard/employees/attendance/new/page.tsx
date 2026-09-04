@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
+import { formatWibDate } from "@/lib/wib"
 
 interface EmployeeOption {
   id: string
@@ -18,7 +19,7 @@ export default function NewAttendancePage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formData, setFormData] = useState({
     employeeId: "",
-    attendanceDate: new Date().toISOString().split("T")[0],
+    attendanceDate: formatWibDate(new Date()),
     clockIn: "",
     clockOut: "",
     status: "PRESENT",

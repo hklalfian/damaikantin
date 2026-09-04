@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { getApiUser, getBusinessUnitScopeFilter, isBusinessUnitInScope } from "@/lib/api-auth"
+import { formatWibDate, parseWibDate, addUtcDays } from "@/lib/wib"
 
 export async function GET(request: NextRequest) {
   const user = await getApiUser()
@@ -15,46 +16,46 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url)
   const period = searchParams.get("period") || "daily"
-  const dateStr = searchParams.get("date") || new Date().toISOString().split("T")[0]
+  const dateStr = searchParams.get("date") || formatWibDate(new Date())
   const businessUnitId = searchParams.get("businessUnitId") || ""
 
   // Apply scope filter
   const scopeFilter = getBusinessUnitScopeFilter(user)
 
-  const date = new Date(dateStr)
+  // transactionDate is a DATE column holding the WIB calendar date, so every
+  // boundary is expressed as a UTC-midnight instant (see lib/wib.ts). Weeks run
+  // Monday..Sunday in WIB; both are computed in the UTC date domain.
+  const dayStart = parseWibDate(dateStr)
 
   let startDate: Date
-  let endDate: Date
+  let endExclusive: Date
 
   switch (period) {
     case "weekly": {
-      const dayOfWeek = date.getDay()
-      startDate = new Date(date)
-      startDate.setDate(date.getDate() - dayOfWeek)
-      endDate = new Date(startDate)
-      endDate.setDate(startDate.getDate() + 6)
-      endDate.setHours(23, 59, 59)
+      const mondayOffset = (dayStart.getUTCDay() + 6) % 7
+      startDate = addUtcDays(dayStart, -mondayOffset)
+      endExclusive = addUtcDays(startDate, 7)
       break
     }
     case "monthly": {
-      startDate = new Date(date.getFullYear(), date.getMonth(), 1)
-      endDate = new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59)
+      startDate = new Date(Date.UTC(dayStart.getUTCFullYear(), dayStart.getUTCMonth(), 1))
+      endExclusive = new Date(Date.UTC(dayStart.getUTCFullYear(), dayStart.getUTCMonth() + 1, 1))
       break
     }
     default: {
-      startDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-      endDate = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59)
+      startDate = dayStart
+      endExclusive = addUtcDays(dayStart, 1)
     }
   }
 
   const incomeWhere: Record<string, unknown> = {
     status: "ACTIVE",
-    transactionDate: { gte: startDate, lte: endDate },
+    transactionDate: { gte: startDate, lt: endExclusive },
     ...scopeFilter,
   }
   const expenseWhere: Record<string, unknown> = {
     status: "ACTIVE",
-    transactionDate: { gte: startDate, lte: endDate },
+    transactionDate: { gte: startDate, lt: endExclusive },
     ...scopeFilter,
   }
 
@@ -118,7 +119,7 @@ export async function GET(request: NextRequest) {
     data: {
       period,
       startDate,
-      endDate,
+      endDate: endExclusive,
       totalIncome,
       totalExpense,
       netCashFlow: totalIncome - totalExpense,

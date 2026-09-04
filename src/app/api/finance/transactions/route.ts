@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { getApiUser, isBusinessUnitInScope } from "@/lib/api-auth"
 import { getScopeFilter } from "@/lib/scope"
+import { parseWibDate, addUtcDays } from "@/lib/wib"
 
 export async function GET(request: NextRequest) {
   const user = await getApiUser()
@@ -23,13 +24,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Date parameter required" }, { status: 400 })
   }
 
-  const date = new Date(dateStr)
-  const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59)
+  // transactionDate is a DATE column holding the WIB calendar date — filter in
+  // the UTC-midnight encoding so exactly one calendar day is matched (see lib/wib.ts).
+  const startOfDay = parseWibDate(dateStr)
+  const endOfDay = addUtcDays(startOfDay, 1) // exclusive upper bound
 
   const where: Record<string, unknown> = {
     status: "ACTIVE",
-    transactionDate: { gte: startOfDay, lte: endOfDay },
+    transactionDate: { gte: startOfDay, lt: endOfDay },
   }
 
   // Business-unit filtering: scoped users are always limited to their own units;

@@ -88,7 +88,7 @@ export default function WorkspaceSidebar({ user }: WorkspaceSidebarProps) {
             src="/logo.svg"
             alt="DK"
             width={32}
-            height={32}
+            height={17}
             className="rounded-lg flex-shrink-0 brightness-0 invert"
           />
           {!collapsed && (

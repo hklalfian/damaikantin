@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { FileText, Download, Loader2 } from "lucide-react"
+import { formatWibDate } from "@/lib/wib"
 
 const REPORT_OPTIONS = [
   { id: "finance", name: "Laporan Keuangan", description: "Ringkasan pemasukan dan pengeluaran" },
@@ -44,7 +45,7 @@ export default function ExportReports() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
-      a.download = `DAMAI_KANTIN_${reportType.toUpperCase()}_${new Date().toISOString().split("T")[0]}.${format === "pdf" ? "pdf" : "xlsx"}`
+      a.download = `DAMAI_KANTIN_${reportType.toUpperCase()}_${formatWibDate(new Date())}.${format === "pdf" ? "pdf" : "xlsx"}`
       a.click()
       URL.revokeObjectURL(url)
     } catch (err) {

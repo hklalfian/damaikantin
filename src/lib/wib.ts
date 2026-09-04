@@ -54,3 +54,20 @@ export function formatWibDate(date: Date): string {
   const { year, month, day } = getWibParts(date)
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
 }
+
+/**
+ * Parse a "YYYY-MM-DD" input value (from <input type="date">) into the date
+ * encoding used for DATE columns: a UTC-midnight instant whose calendar date
+ * equals the WIB calendar date the user picked. Prisma serializes these to
+ * Postgres by taking the UTC date component, so DATE rows round-trip exactly.
+ */
+export function parseWibDate(value: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) throw new Error(`Invalid date string: ${value}`)
+  return new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+}
+
+/** Shift a date by whole days without leaving UTC (immune to local TZ/DST). */
+export function addUtcDays(date: Date, days: number): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + days))
+}
