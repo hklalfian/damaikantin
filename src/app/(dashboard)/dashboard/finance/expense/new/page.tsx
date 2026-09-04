@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { useForm } from "react-hook-form"
+import { useForm, Controller } from "react-hook-form"
+import CurrencyInput from "@/components/ui/currency-input"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { createExpenseSchema, type CreateExpenseInput } from "@/modules/finance/finance.validation"
 import { ArrowLeft, Loader2 } from "lucide-react"
@@ -32,6 +33,7 @@ export default function NewExpensePage() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<CreateExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
@@ -101,7 +103,18 @@ export default function NewExpensePage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Jumlah (Rp) <span className="text-red-500">*</span></label>
-              <input type="number" {...register("amount", { valueAsNumber: true })} placeholder="0" min="1" className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
+              <Controller
+                name="amount"
+                control={control}
+                render={({ field: { onChange, value } }) => (
+                  <CurrencyInput
+                    value={value}
+                    onChange={onChange}
+                    placeholder="0"
+                    className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                  />
+                )}
+              />
               {errors.amount && <p className="text-xs text-red-500 mt-1">{errors.amount.message}</p>}
             </div>
           </div>

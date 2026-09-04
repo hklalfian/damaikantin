@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Loader2 } from "lucide-react"
+import CurrencyInput from "@/components/ui/currency-input"
 
 interface BusinessUnit {
   id: string
@@ -209,9 +210,10 @@ export default function AddEmployeeForm({ businessUnits }: { businessUnits: Busi
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1.5">
                 Gaji (Rp)
               </label>
-              <input
-                type="number"
+              <CurrencyInput
                 name="salary"
+                value={undefined}
+                onChange={() => {}}
                 disabled={isLoading}
                 placeholder="0"
                 className="w-full px-3.5 py-2.5 border border-[var(--border)] rounded-lg text-sm text-[var(--foreground)]

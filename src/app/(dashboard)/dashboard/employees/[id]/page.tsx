@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/permissions"
 import Link from "next/link"
 import { ArrowLeft, User, Briefcase, Calendar, Phone, MapPin, DollarSign } from "lucide-react"
 import EditAccountForm from "@/components/edit-account-form"
+import PayrollTab from "@/components/payroll-tab"
 
 export default async function EmployeeDetailPage({
   params,
@@ -25,7 +26,7 @@ export default async function EmployeeDetailPage({
   const { id } = await params
   const { tab } = await searchParams
 
-  const activeTab = tab === "account" ? "account" : "info"
+  const activeTab = tab === "account" ? "account" : tab === "payroll" ? "payroll" : "info"
 
   const employee = await prisma.employee.findUnique({
     where: { id },
@@ -117,6 +118,16 @@ export default async function EmployeeDetailPage({
           >
             Account
           </Link>
+          <Link
+            href={`/dashboard/employees/${id}?tab=payroll`}
+            className={`px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors ${
+              activeTab === "payroll"
+                ? "text-[#013434] border-b-2 border-[#013434] bg-[#eadfc7]/30"
+                : "text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--muted)]"
+            }`}
+          >
+            Gaji
+          </Link>
         </nav>
       </div>
 
@@ -142,7 +153,7 @@ export default async function EmployeeDetailPage({
             </div>
           )}
         </div>
-      ) : (
+      ) : activeTab === "account" ? (
         <div className="max-w-2xl">
           <EditAccountForm
             userId={employee.linkedUserId}
@@ -151,6 +162,8 @@ export default async function EmployeeDetailPage({
             canEdit={canEdit}
           />
         </div>
+      ) : (
+        <PayrollTab employeeId={id} />
       )}
     </div>
   )
