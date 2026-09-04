@@ -176,7 +176,8 @@ categories above, so they roll up into finance totals and exports automatically.
 
 ## 18. Seed Data
 
-- 3 demo users (Owner, Finance, Dev) with password: `password123`
+- 3 demo users (Owner, Finance, Dev) with password: `DamaiKantin@2026!`
+  (seed default — `prisma/seed.ts` reads `SEED_PASSWORD` env or falls back to this)
 - 5 business units
 - 8 employees with realistic data
 - 30 days of income/expense records
