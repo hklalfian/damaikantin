@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
+import { DateInputWithPicker } from "@/components/date-input"
 
 interface BusinessUnit {
   id: string
@@ -133,7 +134,11 @@ export default function NewAssetPage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Tanggal Beli</label>
-              <input type="date" value={formData.purchaseDate} onChange={(e) => setFormData({ ...formData, purchaseDate: e.target.value })} className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
+              <DateInputWithPicker
+                value={formData.purchaseDate}
+                onValueChange={(iso) => setFormData({ ...formData, purchaseDate: iso })}
+                className="w-full px-3 py-2 pr-8 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              />
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Nilai Beli (Rp)</label>
