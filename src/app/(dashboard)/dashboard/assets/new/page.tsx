@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { DateInputWithPicker } from "@/components/date-input"
+import { MoneyInputControlled } from "@/components/money-input"
 
 interface BusinessUnit {
   id: string
@@ -142,7 +143,12 @@ export default function NewAssetPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Nilai Beli (Rp)</label>
-              <input type="number" value={formData.purchaseValue} onChange={(e) => setFormData({ ...formData, purchaseValue: e.target.value })} className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]" />
+              <MoneyInputControlled
+                value={formData.purchaseValue}
+                onValueChange={(digits) => setFormData({ ...formData, purchaseValue: digits })}
+                placeholder="0"
+                className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+              />
             </div>
           </div>
 
