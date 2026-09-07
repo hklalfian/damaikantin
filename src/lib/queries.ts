@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache"
 import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/db"
-import { toWibDate } from "@/lib/wib"
+import { toWibDate, wibToday, addUtcDays } from "@/lib/wib"
 
 /**
  * Cached data helpers.
@@ -42,6 +42,54 @@ export const getBusinessUnits = unstable_cache(
 )
 
 export type MonthlyPoint = { month: string; revenue: number; expense: number }
+
+/**
+ * Day-by-day income/expense for the last N days of one business unit
+ * (business unit detail page, "Harian" chart mode). Historical days are
+ * immutable, so caching is safe; today's slice refreshes via revalidate.
+ */
+export const getCachedDailySeriesByUnit = unstable_cache(
+  async (unitId: string, days: number): Promise<MonthlyPoint[]> => {
+    const rows = await prisma.$queryRaw<{ day: string; revenue: unknown; expense: unknown }[]>`
+      SELECT
+        TO_CHAR("transactionDate", 'YYYY-MM-DD') as day,
+        SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END) as revenue,
+        SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END) as expense
+      FROM (
+        SELECT amount, "transactionDate", 'INCOME' as type FROM "Income"
+        WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
+          AND "transactionDate" >= CURRENT_DATE - ${days - 1}::int
+        UNION ALL
+        SELECT amount, "transactionDate", 'EXPENSE' as type FROM "Expense"
+        WHERE status = 'ACTIVE' AND "businessUnitId" = ${unitId}::uuid
+          AND "transactionDate" >= CURRENT_DATE - ${days - 1}::int
+      ) combined
+      GROUP BY "transactionDate"
+      ORDER BY "transactionDate"
+    `
+    // Fill every calendar day so gaps render as zero-height (same approach as
+    // the dashboard's current-month day series).
+    const byDay = new Map(rows.map((r) => [r.day, r]))
+    const today = wibToday()
+    const series: MonthlyPoint[] = []
+    for (let i = days - 1; i >= 0; i--) {
+      const d = addUtcDays(today, -i)
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`
+      const row = byDay.get(key)
+      series.push({
+        month: key,
+        revenue: row ? Number(row.revenue) || 0 : 0,
+        expense: row ? Number(row.expense) || 0 : 0,
+      })
+    }
+    return series
+  },
+  ["daily-series-by-unit"],
+  {
+    tags: [CACHE_TAGS.dashboardStats],
+    revalidate: 300,
+  }
+)
 
 /**
  * Income vs expense per month for the last 6 months. Historical months are

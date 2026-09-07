@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db"
 import { formatCurrency } from "@/lib/utils"
 import { hasPermission, getScopeLevel } from "@/lib/permissions"
 import { getSession } from "@/lib/auth-helpers"
-import { getCached6MonthSeriesByUnit } from "@/lib/queries"
+import { getCached6MonthSeriesByUnit, getCachedDailySeriesByUnit } from "@/lib/queries"
 import { toWibDate } from "@/lib/wib"
 import { TrendingUp, TrendingDown, Users, Package } from "lucide-react"
 import BusinessUnitChartLazy from "@/components/dashboard/business-unit-chart-lazy"
@@ -84,11 +84,19 @@ export default async function BusinessUnitPage({
   const totalExpense = Number(expenseResult._sum.amount || 0)
   const net = totalIncome - totalExpense
 
-  // Fetch 6-month data for the chart (cached — historical months are
-  // immutable; finance mutations revalidate the cache tag)
-  const monthlyData = await getCached6MonthSeriesByUnit(unit.id)
+  // Fetch 6-month (Bulanan) + 30-day (Harian) data for the chart. Both are
+  // cached — history is immutable and finance mutations revalidate the tag.
+  const [monthlyData, dailyData] = await Promise.all([
+    getCached6MonthSeriesByUnit(unit.id),
+    getCachedDailySeriesByUnit(unit.id, 30),
+  ])
 
-  const chartData = monthlyData.map((d) => ({
+  const monthlyChartData = monthlyData.map((d) => ({
+    month: d.month,
+    revenue: Number(d.revenue) || 0,
+    expense: Number(d.expense) || 0,
+  }))
+  const dailyChartData = dailyData.map((d) => ({
     month: d.month,
     revenue: Number(d.revenue) || 0,
     expense: Number(d.expense) || 0,
@@ -140,7 +148,7 @@ export default async function BusinessUnitPage({
       </div>
 
       {/* Revenue Growth Chart (di-load async agar halaman tetap ringan) */}
-      <BusinessUnitChartLazy data={chartData} />
+      <BusinessUnitChartLazy monthlyData={monthlyChartData} dailyData={dailyChartData} />
     </div>
   )
 }

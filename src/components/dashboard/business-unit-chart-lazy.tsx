@@ -13,9 +13,10 @@ const Chart = dynamic(() => import("./business-unit-chart").then((m) => m.Busine
 })
 
 interface BusinessUnitChartLazyProps {
-  data: { month: string; revenue: number; expense: number }[]
+  monthlyData: { month: string; revenue: number; expense: number }[]
+  dailyData: { month: string; revenue: number; expense: number }[]
 }
 
-export default function BusinessUnitChartLazy({ data }: BusinessUnitChartLazyProps) {
-  return <Chart data={data} />
+export default function BusinessUnitChartLazy({ monthlyData, dailyData }: BusinessUnitChartLazyProps) {
+  return <Chart monthlyData={monthlyData} dailyData={dailyData} />
 }
