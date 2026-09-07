@@ -5,6 +5,7 @@ import { formatCurrency, formatDate } from "@/lib/utils"
 import { hasPermission } from "@/lib/permissions"
 import { getBusinessUnits } from "@/lib/queries"
 import { formatWibDate, parseWibDate, addUtcDays, toWibDate } from "@/lib/wib"
+import { DateFilterField } from "@/components/date-input"
 import { TrendingUp, TrendingDown, Wallet } from "lucide-react"
 import CashflowContent from "./cashflow-content"
 
@@ -141,12 +142,7 @@ export default async function CashflowPage({
       <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-4">
         <form className="flex items-center gap-4">
           <label className="text-sm font-medium text-[var(--foreground)]">Tanggal:</label>
-          <input
-            type="date"
-            name="date"
-            defaultValue={dateStr || formatWibDate(new Date())}
-            className="px-3 py-1.5 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
-          />
+          <DateFilterField name="date" defaultValue={dateStr || formatWibDate(new Date())} />
           <button
             type="submit"
             className="px-4 py-1.5 bg-[var(--muted)] text-[var(--foreground)] rounded-md text-sm font-medium hover:bg-[var(--muted)] transition-colors"

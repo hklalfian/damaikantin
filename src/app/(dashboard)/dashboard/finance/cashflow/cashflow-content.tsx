@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   createIncomeSchema,
@@ -10,6 +10,7 @@ import {
   type CreateExpenseInput,
 } from "@/modules/finance/finance.validation"
 import MoneyInput from "@/components/money-input"
+import { DateInputWithPicker } from "@/components/date-input"
 import { TrendingUp, TrendingDown, Loader2, Plus, X, Clock } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 
@@ -287,10 +288,16 @@ export default function CashflowContent({
                   <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                     Tanggal <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="date"
-                    {...registerIncome("transactionDate")}
-                    className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                  <Controller
+                    control={controlIncome}
+                    name="transactionDate"
+                    render={({ field }) => (
+                      <DateInputWithPicker
+                        value={field.value ?? ""}
+                        onValueChange={field.onChange}
+                        className="w-full px-3 py-2 pr-8 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                      />
+                    )}
                   />
                   {incomeErrors.transactionDate && (
                     <p className="text-xs text-red-500 mt-1">{incomeErrors.transactionDate.message}</p>
@@ -398,10 +405,16 @@ export default function CashflowContent({
                   <label className="block text-sm font-medium text-[var(--foreground)] mb-1">
                     Tanggal <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="date"
-                    {...registerExpense("transactionDate")}
-                    className="w-full px-3 py-2 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                  <Controller
+                    control={controlExpense}
+                    name="transactionDate"
+                    render={({ field }) => (
+                      <DateInputWithPicker
+                        value={field.value ?? ""}
+                        onValueChange={field.onChange}
+                        className="w-full px-3 py-2 pr-8 border border-[var(--border)] rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-[#013434] focus:border-[#013434]"
+                      />
+                    )}
                   />
                   {expenseErrors.transactionDate && (
                     <p className="text-xs text-red-500 mt-1">{expenseErrors.transactionDate.message}</p>
