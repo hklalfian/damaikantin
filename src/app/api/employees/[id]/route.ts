@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/db"
 import { hasPermission } from "@/lib/permissions"
 import { filterEmployeeForPrivacy } from "@/lib/scope"
@@ -75,7 +76,20 @@ export async function PATCH(
 
   try {
     const body = await request.json()
-    const { linkedUserId } = body
+    const {
+      linkedUserId,
+      fullName,
+      birthDate,
+      joinDate,
+      phone,
+      address,
+      emergencyContact,
+      businessUnitId,
+      position,
+      salary,
+      bonus,
+      notes,
+    } = body
 
     // If linking a user, verify the user exists and isn't already linked
     if (linkedUserId) {
@@ -89,9 +103,56 @@ export async function PATCH(
       }
     }
 
+    // Profile edit: only provided fields are applied (partial update).
+    const data: Prisma.EmployeeUncheckedUpdateInput = { linkedUserId: linkedUserId || null }
+    if (fullName !== undefined) {
+      if (typeof fullName !== "string" || fullName.trim() === "") {
+        return NextResponse.json({ error: "Nama lengkap wajib diisi" }, { status: 400 })
+      }
+      data.fullName = fullName.trim()
+    }
+    if (birthDate !== undefined) {
+      if (birthDate === null || birthDate === "") {
+        data.birthDate = null
+      } else if (typeof birthDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+        data.birthDate = new Date(`${birthDate}T00:00:00Z`)
+      } else {
+        return NextResponse.json({ error: "Format tanggal lahir tidak valid" }, { status: 400 })
+      }
+    }
+    if (joinDate !== undefined) {
+      if (typeof joinDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(joinDate)) {
+        return NextResponse.json({ error: "Format tanggal bergabung tidak valid" }, { status: 400 })
+      }
+      data.joinDate = new Date(`${joinDate}T00:00:00Z`)
+    }
+    if (phone !== undefined) data.phone = phone || null
+    if (address !== undefined) data.address = address || null
+    if (emergencyContact !== undefined) data.emergencyContact = emergencyContact || null
+    if (position !== undefined) {
+      if (typeof position !== "string" || position.trim() === "") {
+        return NextResponse.json({ error: "Posisi wajib diisi" }, { status: 400 })
+      }
+      data.position = position.trim()
+    }
+    if (businessUnitId !== undefined) {
+      // Scope validation: verify business unit is within user's scope
+      if (!isBusinessUnitInScope(user, businessUnitId)) {
+        return NextResponse.json({ error: "Anda tidak memiliki akses ke business unit ini" }, { status: 403 })
+      }
+      const unit = await prisma.businessUnit.findUnique({ where: { id: businessUnitId } })
+      if (!unit) {
+        return NextResponse.json({ error: "Business unit tidak ditemukan" }, { status: 404 })
+      }
+      data.businessUnitId = businessUnitId
+    }
+    if (salary !== undefined) data.salary = salary || null
+    if (bonus !== undefined) data.bonus = bonus || null
+    if (notes !== undefined) data.notes = notes || null
+
     const updated = await prisma.employee.update({
       where: { id },
-      data: { linkedUserId: linkedUserId || null },
+      data,
       include: { businessUnit: true },
     })
 
@@ -103,7 +164,7 @@ export async function PATCH(
         recordType: "Employee",
         recordId: id,
         oldValue: employee,
-        newValue: { linkedUserId },
+        newValue: JSON.parse(JSON.stringify(data)),
         ipAddress: getClientIp(request),
         userAgent: getUserAgent(request),
       },

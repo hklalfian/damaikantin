@@ -23,15 +23,17 @@ interface BaseProps {
 interface ControlledProps extends BaseProps {
   value: string
   onValueChange: (rawDigits: string) => void
+  disabled?: boolean
 }
 
 /** Input nominal tanpa react-hook-form (untuk form yang memakai useState biasa). */
-export function MoneyInputControlled({ value, onValueChange, className, placeholder, autoComplete }: ControlledProps) {
+export function MoneyInputControlled({ value, onValueChange, className, placeholder, autoComplete, disabled }: ControlledProps) {
   return (
     <input
       type="text"
       inputMode="numeric"
       autoComplete={autoComplete ?? "off"}
+      disabled={disabled}
       value={formatThousands(value)}
       onChange={(e) => onValueChange(stripNonDigits(e.target.value))}
       placeholder={placeholder}

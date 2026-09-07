@@ -3,9 +3,11 @@ import { prisma } from "@/lib/db"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { hasPermission, getScopeLevel } from "@/lib/permissions"
 import { getSession } from "@/lib/auth-helpers"
+import { getBusinessUnits } from "@/lib/queries"
 import Link from "next/link"
 import { ArrowLeft, User, Briefcase, Calendar, Phone, MapPin, DollarSign } from "lucide-react"
 import EditAccountForm from "@/components/edit-account-form"
+import EditEmployeeInfoForm, { type EditableEmployee } from "@/components/edit-employee-info-form"
 
 export default async function EmployeeDetailPage({
   params,
@@ -27,17 +29,20 @@ export default async function EmployeeDetailPage({
 
   const activeTab = tab === "account" ? "account" : "info"
 
-  const employee = await prisma.employee.findUnique({
-    where: { id },
-    include: {
-      businessUnit: true,
-      linkedUser: {
-        include: {
-          role: { select: { name: true } },
+  const [employee, businessUnits] = await Promise.all([
+    prisma.employee.findUnique({
+      where: { id },
+      include: {
+        businessUnit: true,
+        linkedUser: {
+          include: {
+            role: { select: { name: true } },
+          },
         },
       },
-    },
-  })
+    }),
+    getBusinessUnits(),
+  ])
 
   if (!employee) {
     redirect("/dashboard/employees")
@@ -54,6 +59,7 @@ export default async function EmployeeDetailPage({
   }
 
   const canEdit = hasPermission(role, "users.edit")
+  const canEditEmployee = hasPermission(role, "employees.edit")
   const canViewFinancial = role === "OWNER" || role === "FINANCE" || role === "DEVELOPER" || role === "DEV"
 
   const statusColors: Record<string, string> = {
@@ -79,6 +85,27 @@ export default async function EmployeeDetailPage({
       { icon: <DollarSign size={16} />, label: "Gaji", value: employee.salary ? formatCurrency(Number(employee.salary)) : "-" },
       { icon: <DollarSign size={16} />, label: "Bonus", value: employee.bonus ? formatCurrency(Number(employee.bonus)) : "-" },
     )
+  }
+
+  /** ISO "YYYY-MM-DD" of a DATE column (UTC-midnight encoding) or "". */
+  const toIsoDate = (d: Date | null): string =>
+    d ? d.toISOString().slice(0, 10) : ""
+
+  const editableEmployee: EditableEmployee = {
+    id: employee.id,
+    employeeCode: employee.employeeCode,
+    fullName: employee.fullName,
+    position: employee.position,
+    businessUnitId: employee.businessUnitId,
+    joinDate: toIsoDate(employee.joinDate),
+    birthDate: toIsoDate(employee.birthDate),
+    phone: employee.phone || "",
+    address: employee.address || "",
+    emergencyContact: employee.emergencyContact || "",
+    salary: employee.salary ? String(Number(employee.salary)) : "",
+    bonus: employee.bonus ? String(Number(employee.bonus)) : "",
+    notes: employee.notes || "",
+    showFinancial: canViewFinancial,
   }
 
   return (
@@ -132,7 +159,11 @@ export default async function EmployeeDetailPage({
 
       {/* Tab Content */}
       {activeTab === "info" ? (
-        <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
+        <>
+          <div className="flex justify-end">
+            <EditEmployeeInfoForm employee={editableEmployee} businessUnits={businessUnits} canEdit={canEditEmployee} />
+          </div>
+          <div className="bg-[var(--card)] rounded-lg border border-[var(--border)] p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
             {infoRows.map((row, idx) => (
               <div key={idx} className="flex items-start gap-3 py-2 border-b border-[var(--border)] last:border-0">
@@ -151,7 +182,8 @@ export default async function EmployeeDetailPage({
               <p className="text-sm text-[var(--foreground)]">{employee.notes}</p>
             </div>
           )}
-        </div>
+          </div>
+        </>
       ) : (
         <div className="max-w-2xl">
           <EditAccountForm
