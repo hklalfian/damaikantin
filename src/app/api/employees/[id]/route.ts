@@ -84,6 +84,8 @@ export async function PATCH(
       phone,
       address,
       emergencyContact,
+      nikKtp,
+      nikKk,
       businessUnitId,
       position,
       salary,
@@ -129,6 +131,8 @@ export async function PATCH(
     if (phone !== undefined) data.phone = phone || null
     if (address !== undefined) data.address = address || null
     if (emergencyContact !== undefined) data.emergencyContact = emergencyContact || null
+    if (nikKtp !== undefined) data.nikKtp = nikKtp || null
+    if (nikKk !== undefined) data.nikKk = nikKk || null
     if (position !== undefined) {
       if (typeof position !== "string" || position.trim() === "") {
         return NextResponse.json({ error: "Posisi wajib diisi" }, { status: 400 })

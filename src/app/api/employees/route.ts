@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const { employeeCode, fullName, phone, address, birthDate, joinDate, businessUnitId, position, role: empRole, employmentStatus, emergencyContact, notes, salary, bonus, linkedUserId } = body
+    const { employeeCode, fullName, phone, address, birthDate, joinDate, businessUnitId, position, role: empRole, employmentStatus, emergencyContact, nikKtp, nikKk, notes, salary, bonus, linkedUserId } = body
 
     if (!employeeCode || !fullName || !joinDate || !businessUnitId || !position) {
       return NextResponse.json({ error: "Field wajib tidak lengkap" }, { status: 400 })
@@ -124,6 +124,8 @@ export async function POST(request: NextRequest) {
         role: empRole || position,
         employmentStatus: employmentStatus || "ACTIVE",
         emergencyContact: emergencyContact || null,
+        nikKtp: nikKtp || null,
+        nikKk: nikKk || null,
         notes: notes || null,
         salary: salary || null,
         bonus: bonus || null,

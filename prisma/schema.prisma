@@ -197,6 +197,8 @@ model Employee {
   linkedUserId      String?         @db.Uuid @unique
   linkedUser        User?           @relation(fields: [linkedUserId], references: [id])
   emergencyContact  String?         @db.Text
+  nikKtp            String?         @db.VarChar(20)
+  nikKk             String?         @db.VarChar(20)
   notes             String?         @db.Text
   photoUrl          String?         @db.Text
   createdAt         DateTime        @default(now())

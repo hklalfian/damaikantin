@@ -17,6 +17,8 @@ export interface EditableEmployee {
   phone: string
   address: string
   emergencyContact: string
+  nikKtp: string
+  nikKk: string
   salary: string // raw digits, "" when empty
   bonus: string
   notes: string
@@ -70,6 +72,8 @@ export default function EditEmployeeInfoForm({
           phone: form.phone,
           address: form.address,
           emergencyContact: form.emergencyContact,
+          nikKtp: form.nikKtp,
+          nikKk: form.nikKk,
           businessUnitId: form.businessUnitId,
           position: form.position,
           salary: form.salary || null,
@@ -207,6 +211,35 @@ export default function EditEmployeeInfoForm({
               value={form.emergencyContact}
               onChange={(e) => set({ emergencyContact: e.target.value })}
               disabled={isSaving}
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Nomor KTP (NIK)</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={form.nikKtp}
+              onChange={(e) => set({ nikKtp: e.target.value.replace(/\D/g, "").slice(0, 16) })}
+              disabled={isSaving}
+              placeholder="16 digit"
+              maxLength={16}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-[var(--foreground)] mb-1">Nomor KK</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={form.nikKk}
+              onChange={(e) => set({ nikKk: e.target.value.replace(/\D/g, "").slice(0, 16) })}
+              disabled={isSaving}
+              placeholder="16 digit"
+              maxLength={16}
               className={inputClass}
             />
           </div>

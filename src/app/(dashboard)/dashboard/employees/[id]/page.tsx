@@ -78,6 +78,8 @@ export default async function EmployeeDetailPage({
     { icon: <Phone size={16} />, label: "Telepon", value: employee.phone || "-" },
     { icon: <MapPin size={16} />, label: "Alamat", value: employee.address || "-" },
     { icon: <Phone size={16} />, label: "Kontak Darurat", value: employee.emergencyContact || "-" },
+    { icon: <User size={16} />, label: "Nomor KTP (NIK)", value: employee.nikKtp || "-" },
+    { icon: <User size={16} />, label: "Nomor KK", value: employee.nikKk || "-" },
   ]
 
   if (canViewFinancial) {
@@ -102,6 +104,8 @@ export default async function EmployeeDetailPage({
     phone: employee.phone || "",
     address: employee.address || "",
     emergencyContact: employee.emergencyContact || "",
+    nikKtp: employee.nikKtp || "",
+    nikKk: employee.nikKk || "",
     salary: employee.salary ? String(Number(employee.salary)) : "",
     bonus: employee.bonus ? String(Number(employee.bonus)) : "",
     notes: employee.notes || "",
